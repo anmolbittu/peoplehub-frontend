@@ -1,0 +1,77 @@
+/* ==========================================================================
+   PeopleHub Phase 2
+   Compensation / payroll / documents / assets / performance / expenses
+   ========================================================================== */
+
+.phase2-icon {
+  @apply grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-violet-50 text-violet-600 ring-1 ring-violet-100;
+}
+
+.phase2-file-icon {
+  @apply grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-500;
+}
+
+.phase2-form-card {
+  background:
+    radial-gradient(
+      circle at top right,
+      rgba(124, 58, 237, 0.07),
+      transparent 22rem
+    ),
+    #ffffff;
+}
+
+.phase2-summary-grid {
+  @apply grid gap-3 sm:grid-cols-3;
+}
+
+.phase2-summary-grid > div {
+  @apply rounded-2xl border border-slate-200/70 bg-slate-50/80 p-4;
+}
+
+.phase2-summary-grid span {
+  @apply block text-xs font-bold uppercase tracking-[0.12em] text-slate-400;
+}
+
+.phase2-summary-grid strong {
+  @apply mt-2 block text-lg font-black text-slate-900;
+}
+
+.phase2-money-panel {
+  @apply grid grid-cols-2 gap-3 lg:grid-cols-4;
+}
+
+.phase2-money-panel > div {
+  @apply rounded-2xl bg-slate-50 p-4;
+}
+
+.phase2-money-panel span {
+  @apply block text-xs font-bold uppercase tracking-wider text-slate-400;
+}
+
+.phase2-money-panel strong {
+  @apply mt-2 block text-base font-black text-slate-900;
+}
+
+.phase2-money-panel .phase2-money-primary {
+  @apply bg-gradient-to-br from-violet-600 to-indigo-600 text-white shadow-lg shadow-violet-500/15;
+}
+
+.phase2-money-panel .phase2-money-primary span,
+.phase2-money-panel .phase2-money-primary strong {
+  @apply text-white;
+}
+
+.phase2-file-input {
+  @apply block w-full rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-violet-100 file:px-3 file:py-2 file:text-xs file:font-bold file:text-violet-700 hover:border-violet-300;
+}
+
+.phase2-rating {
+  @apply inline-flex items-center gap-1.5 rounded-2xl bg-amber-50 px-3 py-2 text-sm font-black text-amber-600 ring-1 ring-amber-100;
+}
+
+@media (max-width: 640px) {
+  .phase2-money-panel {
+    @apply grid-cols-1;
+  }
+}

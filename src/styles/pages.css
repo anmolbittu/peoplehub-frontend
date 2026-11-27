@@ -1,0 +1,75 @@
+/* ========================================================================== 
+   Page-level helpers and animation
+   ========================================================================== */
+
+.page-title {
+  @apply text-2xl font-black tracking-tight text-slate-950 sm:text-3xl;
+}
+
+.page-description {
+  @apply mt-1 max-w-3xl text-sm leading-6 text-slate-500;
+}
+
+.section-title {
+  @apply text-lg font-extrabold tracking-tight text-slate-900;
+}
+
+.kpi-number {
+  @apply text-3xl font-black tracking-tight text-slate-950;
+}
+
+.profile-cover {
+  background:
+    radial-gradient(
+      circle at top right,
+      rgba(34, 211, 238, 0.22),
+      transparent 14rem
+    ),
+    linear-gradient(135deg, #020617 0%, #312e81 55%, #6d28d9 100%);
+}
+
+.login-brand-panel {
+  background:
+    radial-gradient(
+      circle at 15% 15%,
+      rgba(167, 139, 250, 0.25),
+      transparent 18rem
+    ),
+    radial-gradient(
+      circle at 80% 75%,
+      rgba(34, 211, 238, 0.16),
+      transparent 20rem
+    ),
+    linear-gradient(145deg, #020617 0%, #111827 42%, #312e81 100%);
+}
+
+@keyframes peoplehub-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes peoplehub-pulse-soft {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.animate-fade-up {
+  animation: peoplehub-fade-up 380ms ease-out both;
+}
+
+.animate-pulse-soft {
+  animation: peoplehub-pulse-soft 2.8s ease-in-out infinite;
+}
