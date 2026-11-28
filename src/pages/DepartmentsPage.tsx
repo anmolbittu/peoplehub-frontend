@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Building2, Edit3, Plus, Search, Trash2, X } from "lucide-react";
 import { ActionDialog } from "../components/ActionDialog";
@@ -5,9 +6,12 @@ import { EmptyState, ErrorAlert, LoadingBlock } from "../components/Feedback";
 import { PageHeader } from "../components/PageHeader";
 import { StatusBadge } from "../components/StatusBadge";
 import { apiErrorMessage } from "../services/api";
-import { departmentService } from "../services/departmentService";
-import { employeeService } from "../services/employeeService";
-import type { Department, ManagerOption } from "../types";
+import {
+  departmentService,
+  type HeadOption,
+} from "../services/departmentService";
+
+import type { Department } from "../types";
 
 interface DepartmentFormState {
   departmentCode: string;
@@ -15,6 +19,7 @@ interface DepartmentFormState {
   parentDepartmentId: number | null;
   departmentHeadEmployeeId: number | null;
   description: string;
+  reactivate: boolean;
 }
 
 const emptyForm: DepartmentFormState = {
@@ -23,12 +28,17 @@ const emptyForm: DepartmentFormState = {
   parentDepartmentId: null,
   departmentHeadEmployeeId: null,
   description: "",
+  reactivate: false,
 };
 
 export default function DepartmentsPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [managers, setManagers] = useState<ManagerOption[]>([]);
+  const [headOptions, setHeadOptions] = useState<HeadOption[]>([]);
+  const [headSearch, setHeadSearch] = useState("");
+  const [headError, setHeadError] = useState("");
+  const [headLoading, setHeadLoading] = useState(false);
   const [form, setForm] = useState<DepartmentFormState>(emptyForm);
+  const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -45,27 +55,7 @@ export default function DepartmentsPage() {
     setError("");
 
     try {
-      const [departmentResult, managerResult] = await Promise.allSettled([
-        departmentService.list(),
-        employeeService.managers(),
-      ]);
-      if (departmentResult.status === "fulfilled") {
-        setDepartments(departmentResult.value);
-      } else {
-        setDepartments([]);
-        setError(apiErrorMessage(departmentResult.reason));
-      }
-      if (managerResult.status === "fulfilled") {
-        setManagers(managerResult.value);
-      } else {
-        setManagers([]);
-        if (departmentResult.status === "fulfilled") {
-          setError(
-            "Departments loaded, but manager options failed: " +
-              apiErrorMessage(managerResult.reason),
-          );
-        }
-      }
+      setDepartments(await departmentService.list());
     } catch (exception) {
       setError(apiErrorMessage(exception));
     } finally {
@@ -86,13 +76,33 @@ export default function DepartmentsPage() {
     [departments, editingId],
   );
 
-  const headOptions = useMemo(
-    () =>
-      managers.filter(
-        (manager) => manager.levelRank == null || manager.levelRank >= 5,
-      ),
-    [managers],
-  );
+  useEffect(() => {
+    setHeadOptions([]);
+    setHeadError("");
+    if (!formOpen) {
+      setHeadLoading(false);
+      return;
+    }
+    setHeadLoading(true);
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      departmentService
+        .headOptions(headSearch, controller.signal)
+        .then((rows) => {
+          if (!controller.signal.aborted) setHeadOptions(rows);
+        })
+        .catch((e) => {
+          if (!controller.signal.aborted) setHeadError(apiErrorMessage(e));
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setHeadLoading(false);
+        });
+    }, 250);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [formOpen, editingId, headSearch]);
 
   const filteredDepartments = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -113,22 +123,26 @@ export default function DepartmentsPage() {
   }, [departments, search, statusFilter]);
 
   const resetForm = () => {
+    setFormOpen(false);
     setEditingId(null);
+    setHeadSearch("");
     setForm(emptyForm);
   };
 
   const edit = (department: Department) => {
     setEditingId(department.id);
+    setHeadSearch("");
     setForm({
       departmentCode: department.departmentCode,
       departmentName: department.departmentName,
       parentDepartmentId: department.parentDepartmentId ?? null,
       departmentHeadEmployeeId: department.departmentHeadEmployeeId ?? null,
       description: department.description ?? "",
+      reactivate: false,
     });
     setError("");
     setNotice("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFormOpen(true);
   };
 
   const save = async (event: React.FormEvent) => {
@@ -144,6 +158,7 @@ export default function DepartmentsPage() {
         parentDepartmentId: form.parentDepartmentId,
         departmentHeadEmployeeId: form.departmentHeadEmployeeId,
         description: form.description.trim() || undefined,
+        reactivate: form.reactivate,
       };
 
       if (editingId) {
@@ -190,6 +205,19 @@ export default function DepartmentsPage() {
       <PageHeader
         title="Departments"
         description="Create, edit and safely delete departments while preserving employee history."
+        actions={
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              resetForm();
+              setError("");
+              setFormOpen(true);
+            }}
+          >
+            <Plus size={16} /> Add Department
+          </button>
+        }
       />
 
       <ErrorAlert message={error} />
@@ -199,146 +227,253 @@ export default function DepartmentsPage() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[420px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-violet-50 p-3 text-violet-600">
-                <Building2 size={20} />
-              </div>
-              <div>
-                <h2 className="font-bold text-slate-900">
-                  {editingId ? "Edit department" : "Add department"}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Department code, hierarchy, head and description are editable.
-                </p>
-              </div>
-            </div>
-
-            {editingId && (
-              <button
-                type="button"
-                className="icon-button"
-                onClick={resetForm}
-                title="Cancel edit"
-              >
-                <X size={16} />
-              </button>
-            )}
+      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+        {[
+          ["Departments", departments.length],
+          ["Active", departments.filter((d) => d.status === "ACTIVE").length],
+          [
+            "Without head",
+            departments.filter(
+              (d) => d.status === "ACTIVE" && !d.departmentHeadEmployeeId,
+            ).length,
+          ],
+        ].map(([label, count]) => (
+          <div key={label} className="card p-4">
+            <p className="text-sm text-slate-500">{label}</p>
+            <p className="text-2xl font-bold">{count}</p>
           </div>
-
-          <label className="label mt-5" htmlFor="departmentCode">
-            Department code
-          </label>
-          <input
-            id="departmentCode"
-            required
-            className="input"
-            value={form.departmentCode}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                departmentCode: event.target.value.toUpperCase(),
-              }))
-            }
-            placeholder="ENG"
-          />
-
-          <label className="label mt-4" htmlFor="departmentName">
-            Department name
-          </label>
-          <input
-            id="departmentName"
-            required
-            className="input"
-            value={form.departmentName}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                departmentName: event.target.value,
-              }))
-            }
-            placeholder="Engineering"
-          />
-
-          <label className="label mt-4" htmlFor="parentDepartment">
-            Parent department
-          </label>
-          <select
-            id="parentDepartment"
-            className="select"
-            value={form.parentDepartmentId ?? ""}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                parentDepartmentId: event.target.value
-                  ? Number(event.target.value)
-                  : null,
-              }))
-            }
+        ))}
+      </div>
+      <div className="grid gap-6">
+        {formOpen && (
+          <div
+            className="fixed inset-0 z-[110] flex items-start justify-center overflow-y-auto bg-slate-950/55 p-4 sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Manage department"
           >
-            <option value="">Top-level department</option>
-            {parentOptions.map((department) => (
-              <option key={department.id} value={department.id}>
-                {department.departmentName}
-              </option>
-            ))}
-          </select>
+            <form
+              onSubmit={save}
+              className="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-2xl bg-violet-50 p-3 text-violet-600">
+                    <Building2 size={20} />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-slate-900">
+                      {editingId ? "Edit department" : "Add department"}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Department code, hierarchy, head and description are
+                      editable.
+                    </p>
+                  </div>
+                </div>
 
-          <label className="label mt-4" htmlFor="departmentHead">
-            Department head
-          </label>
-          <select
-            id="departmentHead"
-            className="select"
-            value={form.departmentHeadEmployeeId ?? ""}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                departmentHeadEmployeeId: event.target.value
-                  ? Number(event.target.value)
-                  : null,
-              }))
-            }
-          >
-            <option value="">Not assigned</option>
-            {headOptions.map((manager) => (
-              <option key={manager.id} value={manager.id}>
-                {manager.fullName} · {manager.levelCode ?? "Manager"}
-                {manager.departmentName ? ` · ${manager.departmentName}` : ""}
-              </option>
-            ))}
-          </select>
-          <p className="mt-1 text-xs text-slate-500">
-            Department heads should normally be L5 Manager or above.
-          </p>
+                {
+                  <button
+                    type="button"
+                    className="icon-button"
+                    onClick={resetForm}
+                    disabled={saving}
+                    title="Close form"
+                  >
+                    <X size={16} />
+                  </button>
+                }
+              </div>
 
-          <label className="label mt-4" htmlFor="departmentDescription">
-            Description
-          </label>
-          <textarea
-            id="departmentDescription"
-            className="input min-h-24 resize-y"
-            value={form.description}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                description: event.target.value,
-              }))
-            }
-            placeholder="Optional description"
-          />
+              <ErrorAlert message={error} />
+              <label className="label mt-5" htmlFor="departmentCode">
+                Department code
+              </label>
+              <input
+                id="departmentCode"
+                required
+                className="input"
+                value={form.departmentCode}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    departmentCode: event.target.value.toUpperCase(),
+                  }))
+                }
+                placeholder="ENG"
+              />
 
-          <button disabled={saving} className="btn-primary mt-5 w-full">
-            {editingId ? <Edit3 size={16} /> : <Plus size={16} />}
-            {saving
-              ? "Saving…"
-              : editingId
-                ? "Update department"
-                : "Add department"}
-          </button>
-        </form>
+              <label className="label mt-4" htmlFor="departmentName">
+                Department name
+              </label>
+              <input
+                id="departmentName"
+                required
+                className="input"
+                value={form.departmentName}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    departmentName: event.target.value,
+                  }))
+                }
+                placeholder="Engineering"
+              />
+
+              <label className="label mt-4" htmlFor="parentDepartment">
+                Parent department
+              </label>
+              <select
+                id="parentDepartment"
+                className="select"
+                value={form.parentDepartmentId ?? ""}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    parentDepartmentId: event.target.value
+                      ? Number(event.target.value)
+                      : null,
+                  }))
+                }
+              >
+                <option value="">Top-level department</option>
+                {parentOptions.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.departmentName}
+                  </option>
+                ))}
+              </select>
+
+              <label className="label mt-4" htmlFor="headSearch">
+                Department head
+              </label>
+              <input
+                id="headSearch"
+                className="input"
+                value={headSearch}
+                onChange={(e) => setHeadSearch(e.target.value)}
+                placeholder="Search employee name, code, email, designation or job role"
+                aria-label="Search department head"
+              />
+              <div
+                id="departmentHead"
+                className="mt-2 max-h-56 overflow-y-auto rounded-xl border border-slate-200 p-2 dark:border-slate-700"
+                aria-label="Department head options"
+              >
+                <button
+                  type="button"
+                  className={`block w-full rounded-lg p-2 text-left text-sm ${form.departmentHeadEmployeeId === null ? "bg-violet-50 text-violet-700 dark:bg-slate-800" : ""}`}
+                  onClick={() =>
+                    setForm((current) => ({
+                      ...current,
+                      departmentHeadEmployeeId: null,
+                    }))
+                  }
+                >
+                  Not assigned
+                </button>
+                {form.departmentHeadEmployeeId != null &&
+                  !headOptions.some(
+                    (e) => e.id === form.departmentHeadEmployeeId,
+                  ) && (
+                    <p className="p-2 text-xs text-slate-500">
+                      Selected:{" "}
+                      {departments.find((d) => d.id === editingId)
+                        ?.departmentHeadEmployeeId ===
+                      form.departmentHeadEmployeeId
+                        ? departments.find((d) => d.id === editingId)
+                            ?.departmentHeadName
+                        : `Employee #${form.departmentHeadEmployeeId}`}
+                    </p>
+                  )}
+                {headOptions.map((e) => (
+                  <button
+                    type="button"
+                    key={e.id}
+                    onClick={() =>
+                      setForm((current) => ({
+                        ...current,
+                        departmentHeadEmployeeId: e.id,
+                      }))
+                    }
+                    className={`block w-full rounded-lg p-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800 ${form.departmentHeadEmployeeId === e.id ? "bg-violet-50 text-violet-700 dark:bg-slate-800" : ""}`}
+                  >
+                    <span className="block font-semibold">
+                      {e.fullName} · {e.employeeCode}
+                      {form.departmentHeadEmployeeId === e.id ? " ✓" : ""}
+                    </span>
+                    <span className="block text-xs text-slate-500">
+                      {e.designationName ?? "No designation"}
+                      {e.jobRoleName ? ` · ${e.jobRoleName}` : ""} ·{" "}
+                      {e.officialEmail}
+                    </span>
+                  </button>
+                ))}
+                {headLoading && (
+                  <p className="p-2 text-xs text-slate-500">
+                    Loading employees...
+                  </p>
+                )}
+                {!headLoading && !headOptions.length && !headError && (
+                  <p className="p-2 text-xs text-slate-500">
+                    No active employees match your search.
+                  </p>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Any active employee in this company may be assigned. Search to
+                narrow the first 100 matches.
+              </p>
+              {headError && (
+                <p role="alert" className="text-sm text-rose-600">
+                  {headError}
+                </p>
+              )}
+
+              <label className="label mt-4" htmlFor="departmentDescription">
+                Description
+              </label>
+              <textarea
+                id="departmentDescription"
+                className="input min-h-24 resize-y"
+                value={form.description}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    description: event.target.value,
+                  }))
+                }
+                placeholder="Optional description"
+              />
+
+              {editingId &&
+                departments.find((d) => d.id === editingId)?.status ===
+                  "INACTIVE" && (
+                  <label className="mt-4 flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={form.reactivate}
+                      onChange={(e) =>
+                        setForm((current) => ({
+                          ...current,
+                          reactivate: e.target.checked,
+                        }))
+                      }
+                    />{" "}
+                    Reactivate this department
+                  </label>
+                )}
+              <button disabled={saving} className="btn-primary mt-5 w-full">
+                {editingId ? <Edit3 size={16} /> : <Plus size={16} />}
+                {saving
+                  ? "Saving…"
+                  : editingId
+                    ? "Update department"
+                    : "Add department"}
+              </button>
+            </form>
+          </div>
+        )}
 
         <section className="table-shell overflow-hidden">
           <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
@@ -403,6 +538,12 @@ export default function DepartmentsPage() {
                         <div className="font-bold text-slate-800">
                           {department.departmentName}
                         </div>
+                        <Link
+                          className="mt-1 block text-xs font-semibold text-violet-600"
+                          to={`/designations?departmentId=${department.id}`}
+                        >
+                          View designations →
+                        </Link>
                         {department.description && (
                           <div className="mt-1 max-w-sm text-xs text-slate-500">
                             {department.description}

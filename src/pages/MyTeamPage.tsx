@@ -107,14 +107,6 @@ export default function MyTeamPage() {
 
               <dl className="mt-4 space-y-2 text-sm">
                 <Row label="Department" value={member.departmentName ?? "—"} />
-                <Row
-                  label="Level"
-                  value={
-                    [member.levelCode, member.levelName]
-                      .filter(Boolean)
-                      .join(" · ") || "—"
-                  }
-                />
               </dl>
 
               {member.teams.length > 0 && (

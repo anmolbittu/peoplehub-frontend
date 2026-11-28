@@ -63,6 +63,8 @@ export interface EmergencyContact {
 }
 
 export interface Employment {
+  jobRoleId?: number | null;
+  jobRoleName?: string | null;
   id?: number;
   departmentId?: number | null;
   departmentName?: string | null;

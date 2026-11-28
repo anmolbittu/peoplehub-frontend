@@ -5,9 +5,8 @@ export interface DesignationPayload {
   designationCode: string;
   designationName: string;
   departmentId: number;
-  minimumLevelId: number;
-  maximumLevelId: number;
   description?: string;
+  reactivate?: boolean;
 }
 
 /** Department-aware designation/job-title master-data API. */

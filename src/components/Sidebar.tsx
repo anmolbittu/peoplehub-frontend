@@ -91,9 +91,9 @@ const groups: Group[] = [
         roles: ["ADMIN", "HR"],
       },
       {
-        label: "Employee Levels",
-        to: "/employee-levels",
-        icon: GaugeCircle,
+        label: "Job Roles",
+        to: "/job-roles",
+        icon: IdCard,
         roles: ["ADMIN", "HR"],
       },
       { label: "Shifts", to: "/shifts", icon: Clock3, roles: ["ADMIN", "HR"] },

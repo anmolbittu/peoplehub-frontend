@@ -37,6 +37,7 @@ import { bankAccountService } from "../services/bankAccountService";
 
 import { departmentService } from "../services/departmentService";
 
+import { jobRoleService, type JobRole } from "../services/jobRoleService";
 import { designationService } from "../services/designationService";
 
 import { employeeService } from "../services/employeeService";
@@ -47,8 +48,6 @@ import {
 import { employeeCodeService } from "../services/employeeCodeService";
 
 import { documentService } from "../services/documentService";
-
-import { employeeLevelService } from "../services/employeeLevelService";
 
 import { shiftService } from "../services/shiftService";
 
@@ -74,7 +73,6 @@ import type {
   Employee,
   EmployeeCreatePayload,
   EmployeeDocument,
-  EmployeeLevel,
   EmployeeContract,
   EmployeeTaxProfile,
   TaxConfiguration,
@@ -507,6 +505,22 @@ export default function EmployeeFormPage() {
   const [departments, setDepartments] = useState<Department[]>([]);
 
   const [designations, setDesignations] = useState<Designation[]>([]);
+  const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
+  const [jobRoleError, setJobRoleError] = useState("");
+  useEffect(() => {
+    let live = true;
+    jobRoleService
+      .list()
+      .then((r) => {
+        if (live) setJobRoles(r);
+      })
+      .catch((e) => {
+        if (live) setJobRoleError(apiErrorMessage(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const [shifts, setShifts] = useState<Shift[]>([]);
 
@@ -515,8 +529,6 @@ export default function EmployeeFormPage() {
   const [currentUserProfile, setCurrentUserProfile] = useState<Employee | null>(
     null,
   );
-
-  const [levels, setLevels] = useState<EmployeeLevel[]>([]);
 
   const [error, setError] = useState("");
 
@@ -671,7 +683,6 @@ export default function EmployeeFormPage() {
           designationList,
           shiftList,
           managerList,
-          levelList,
           typeList,
         ] = await Promise.all([
           payrollContractMode ? Promise.resolve([]) : departmentService.list(),
@@ -683,10 +694,6 @@ export default function EmployeeFormPage() {
           payrollContractMode
             ? Promise.resolve([])
             : employeeService.managers(),
-
-          payrollContractMode
-            ? Promise.resolve([])
-            : employeeLevelService.active(),
 
           payrollContractMode ? Promise.resolve([]) : documentService.types(),
         ]);
@@ -702,8 +709,6 @@ export default function EmployeeFormPage() {
         setShifts(shiftList);
 
         setManagers(managerList);
-
-        setLevels(levelList);
 
         setDocumentTypes(typeList);
 
@@ -1680,31 +1685,10 @@ export default function EmployeeFormPage() {
     [designations, form.employment.departmentId],
   );
 
-  const selectedDesignation = useMemo(
-    () =>
-      designations.find(
-        (designation) => designation.id === form.employment.designationId,
-      ) ?? null,
-    [designations, form.employment.designationId],
-  );
-
-  const selectedLevel = useMemo(
-    () => levels.find((level) => level.id === form.employment.levelId) ?? null,
-    [levels, form.employment.levelId],
-  );
-
   const managerOptions = useMemo(
     () =>
       managers.filter((manager) => {
         if (manager.id === Number(id)) {
-          return false;
-        }
-
-        if (
-          selectedLevel &&
-          manager.levelRank != null &&
-          manager.levelRank <= selectedLevel.rankOrder
-        ) {
           return false;
         }
 
@@ -1729,7 +1713,7 @@ export default function EmployeeFormPage() {
 
         return true;
       }),
-    [managers, id, selectedLevel, form.employment.departmentId],
+    [managers, id, form.employment.departmentId],
   );
 
   // Only serializable form values are persisted. File objects must be reselected.
@@ -3390,6 +3374,7 @@ export default function EmployeeFormPage() {
                           ...current.employment,
                           departmentId: value,
                           designationId: null,
+                          jobRoleId: null,
                           levelId: null,
                           managerId: null,
                         },
@@ -3409,19 +3394,13 @@ export default function EmployeeFormPage() {
                     label="Designation"
                     value={form.employment.designationId}
                     onChange={(value) => {
-                      const selected = designations.find(
-                        (item) => item.id === value,
-                      );
-                      const derivedLevelId =
-                        selected?.minimumLevelId ??
-                        selected?.maximumLevelId ??
-                        null;
                       setForm((current) => ({
                         ...current,
                         employment: {
                           ...current.employment,
                           designationId: value,
-                          levelId: derivedLevelId,
+                          jobRoleId: null,
+                          levelId: null,
                           managerId: null,
                         },
                       }));
@@ -3434,18 +3413,30 @@ export default function EmployeeFormPage() {
                   />
 
                   <div>
-                    <label className="label">Employee level</label>
-                    <div className="input min-h-[44px] flex items-center bg-slate-50 text-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                      {selectedDesignation?.minimumLevelCode
-                        ? `${selectedDesignation.minimumLevelCode} · ${selectedDesignation.minimumLevelName ?? ""}`
-                        : selectedDesignation?.maximumLevelCode
-                          ? `${selectedDesignation.maximumLevelCode} · ${selectedDesignation.maximumLevelName ?? ""}`
-                          : "Select a designation to derive the level"}
-                    </div>
-                    <p className="mt-1 text-xs text-slate-500">
-                      Level is assigned automatically from the designation and
-                      cannot conflict with the job title.
-                    </p>
+                    <ObjectSelect
+                      label="Job Role"
+                      value={form.employment.jobRoleId}
+                      onChange={(value) =>
+                        setForm((current) => ({
+                          ...current,
+                          employment: {
+                            ...current.employment,
+                            jobRoleId: value,
+                          },
+                        }))
+                      }
+                      options={jobRoles
+                        .filter(
+                          (r) =>
+                            r.designationId === form.employment.designationId &&
+                            (r.status === "ACTIVE" ||
+                              r.id === form.employment.jobRoleId),
+                        )
+                        .map((r) => ({ id: r.id, label: r.roleName }))}
+                    />
+                    {jobRoleError && (
+                      <p className="text-rose-600 text-xs">{jobRoleError}</p>
+                    )}
                   </div>
                   <div className="md:col-span-2 lg:col-span-3">
                     <DepartmentMultiSelect
@@ -3472,7 +3463,7 @@ export default function EmployeeFormPage() {
                     options={managerOptions.map((manager) => ({
                       id: manager.id,
 
-                      label: `${manager.fullName} · ${manager.designationName ?? "Manager"} · ${manager.levelCode ?? "Level not set"}${manager.departmentName ? ` · ${manager.departmentName}` : ""}`,
+                      label: `${manager.fullName} · ${manager.designationName ?? "Manager"}${manager.departmentName ? ` · ${manager.departmentName}` : ""}`,
                     }))}
                   />
 
@@ -5323,6 +5314,7 @@ function mapEmployeeToForm(employee: Employee): EmployeeCreatePayload {
       departmentId: employee.employment?.departmentId ?? null,
 
       designationId: employee.employment?.designationId ?? null,
+      jobRoleId: employee.employment?.jobRoleId ?? null,
 
       levelId: employee.employment?.levelId ?? null,
 

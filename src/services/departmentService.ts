@@ -7,10 +7,26 @@ export interface DepartmentPayload {
   parentDepartmentId?: number | null;
   departmentHeadEmployeeId?: number | null;
   description?: string;
+  reactivate?: boolean;
 }
 
 /** Department hierarchy/master-data API. */
+export interface HeadOption {
+  id: number;
+  employeeCode: string;
+  fullName: string;
+  designationName: string | null;
+  officialEmail: string;
+  jobRoleName?: string | null;
+}
 export const departmentService = {
+  async headOptions(search: string, signal?: AbortSignal) {
+    const { data } = await api.get<HeadOption[]>("/departments/head-options", {
+      params: { search },
+      signal,
+    });
+    return data;
+  },
   async list() {
     const { data } = await api.get<Department[]>("/departments");
     return data;

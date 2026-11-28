@@ -66,7 +66,7 @@ function HrWorkspace() {
   const roleLine = [
     profile?.employment?.designationName ?? "HR",
     profile?.employment?.departmentName,
-    profile?.employment?.levelName,
+    profile?.employment?.jobRoleName,
   ]
     .filter(Boolean)
     .join(" · ");

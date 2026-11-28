@@ -105,7 +105,7 @@ export default function ManagerDashboard() {
   const roleLine = [
     managerProfile?.employment?.designationName ?? "Manager",
     managerProfile?.employment?.departmentName,
-    managerProfile?.employment?.levelName,
+    managerProfile?.employment?.jobRoleName,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -204,7 +204,7 @@ export default function ManagerDashboard() {
                   <th>Employee</th>
                   <th>Department</th>
                   <th>Designation</th>
-                  <th>Level</th>
+                  <th>Job Role</th>
                   <th>Today</th>
                 </tr>
               </thead>
@@ -230,7 +230,7 @@ export default function ManagerDashboard() {
                       </td>
                       <td>{employee.employment?.departmentName ?? "—"}</td>
                       <td>{employee.employment?.designationName ?? "—"}</td>
-                      <td>{employee.employment?.levelName ?? "—"}</td>
+                      <td>{employee.employment?.jobRoleName ?? "—"}</td>
                       <td>
                         <AttendanceBadge
                           status={attendance?.status ?? "NOT PRESENT"}

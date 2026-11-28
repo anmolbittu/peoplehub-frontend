@@ -19,14 +19,12 @@ import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage } from "../services/api";
 import { departmentService } from "../services/departmentService";
 import { designationService } from "../services/designationService";
-import { employeeLevelService } from "../services/employeeLevelService";
 import { employeeService } from "../services/employeeService";
 import { teamService } from "../services/teamService";
 import type {
   Department,
   Designation,
   Employee,
-  EmployeeLevel,
   ManagerOption,
   Team,
   TeamMemberCandidate,
@@ -49,7 +47,6 @@ export default function TeamsPage() {
   const [teams, setTeams] = useState<Team[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [designations, setDesignations] = useState<Designation[]>([]);
-  const [levels, setLevels] = useState<EmployeeLevel[]>([]);
   const [managerOptions, setManagerOptions] = useState<ManagerOption[]>([]);
   const [myProfile, setMyProfile] = useState<Employee | null>(null);
 
@@ -75,7 +72,6 @@ export default function TeamsPage() {
   const [setupDesignationId, setSetupDesignationId] = useState<number | null>(
     null,
   );
-  const [setupLevelId, setSetupLevelId] = useState<number | null>(null);
   const [setupCandidates, setSetupCandidates] = useState<TeamMemberCandidate[]>(
     [],
   );
@@ -93,7 +89,6 @@ export default function TeamsPage() {
   const [candidateDesignationId, setCandidateDesignationId] = useState<
     number | null
   >(null);
-  const [candidateLevelId, setCandidateLevelId] = useState<number | null>(null);
   const [candidates, setCandidates] = useState<TeamMemberCandidate[]>([]);
   const [selectedCandidateIds, setSelectedCandidateIds] = useState<number[]>(
     [],
@@ -127,26 +122,19 @@ export default function TeamsPage() {
     setError("");
 
     try {
-      const [
-        teamData,
-        departmentData,
-        designationData,
-        levelData,
-        managerData,
-      ] = await Promise.all([
-        teamService.list(),
-        departmentService.list(),
-        designationService.list(),
-        employeeLevelService.active(),
-        employeeService.managers(),
-      ]);
+      const [teamData, departmentData, designationData, managerData] =
+        await Promise.all([
+          teamService.list(),
+          departmentService.list(),
+          designationService.list(),
+          employeeService.managers(),
+        ]);
 
       setTeams(teamData);
       setDepartments(departmentData.filter((item) => item.status === "ACTIVE"));
       setDesignations(
         designationData.filter((item) => item.status === "ACTIVE"),
       );
-      setLevels(levelData.filter((item) => item.status === "ACTIVE"));
       setManagerOptions(managerData);
       setSelectedTeamId(teamData[0]?.id ?? null);
 
@@ -243,22 +231,6 @@ export default function TeamsPage() {
     [designations, selectedCreateDepartmentIds],
   );
 
-  const setupLevels = useMemo(() => {
-    if (!setupDesignationId) return levels;
-    const designation = designations.find(
-      (item) => item.id === setupDesignationId,
-    );
-    if (!designation) return levels;
-
-    return levels.filter(
-      (level) =>
-        (designation.minimumLevelRank == null ||
-          level.rankOrder >= designation.minimumLevelRank) &&
-        (designation.maximumLevelRank == null ||
-          level.rankOrder <= designation.maximumLevelRank),
-    );
-  }, [designations, levels, setupDesignationId]);
-
   useEffect(() => {
     if (!canManage || selectedCreateDepartmentIds.length === 0) {
       setSetupCandidates([]);
@@ -273,7 +245,7 @@ export default function TeamsPage() {
           departmentIds: selectedCreateDepartmentIds,
           search: setupSearch,
           designationId: setupDesignationId,
-          levelId: setupLevelId,
+          levelId: null,
         });
 
         if (!active) return;
@@ -300,7 +272,6 @@ export default function TeamsPage() {
     pendingMembers,
     selectedCreateDepartmentIds,
     setupDesignationId,
-    setupLevelId,
     setupSearch,
   ]);
 
@@ -318,14 +289,6 @@ export default function TeamsPage() {
     const selected = setupCandidates.filter((candidate) =>
       setupSelectedEmployeeIds.includes(candidate.employeeId),
     );
-
-    if (
-      setupTeamRole === "LEAD" &&
-      selected.some((candidate) => (candidate.levelRank ?? -1) < 4)
-    ) {
-      setError("Every selected Team Lead must be employee level L4 or above.");
-      return;
-    }
 
     setPendingMembers((current) => {
       const existing = new Set(
@@ -356,7 +319,6 @@ export default function TeamsPage() {
     setSetupSelectedEmployeeIds([]);
     setSetupSearch("");
     setSetupDesignationId(null);
-    setSetupLevelId(null);
 
     if (canChooseManager) {
       setPrimaryDepartmentId(null);
@@ -471,25 +433,9 @@ export default function TeamsPage() {
     [designations, existingTeamDepartmentIds],
   );
 
-  const existingLevels = useMemo(() => {
-    if (!candidateDesignationId) return levels;
-    const designation = designations.find(
-      (item) => item.id === candidateDesignationId,
-    );
-    if (!designation) return levels;
-    return levels.filter(
-      (level) =>
-        (designation.minimumLevelRank == null ||
-          level.rankOrder >= designation.minimumLevelRank) &&
-        (designation.maximumLevelRank == null ||
-          level.rankOrder <= designation.maximumLevelRank),
-    );
-  }, [candidateDesignationId, designations, levels]);
-
   useEffect(() => {
     setCandidateSearch("");
     setCandidateDesignationId(null);
-    setCandidateLevelId(null);
     setSelectedCandidateIds([]);
   }, [selectedTeamId]);
 
@@ -506,7 +452,7 @@ export default function TeamsPage() {
         const data = await teamService.candidates(selectedTeamId, {
           search: candidateSearch,
           designationId: candidateDesignationId,
-          levelId: candidateLevelId,
+          levelId: null,
         });
         if (active) setCandidates(data);
       } catch (exception) {
@@ -523,7 +469,6 @@ export default function TeamsPage() {
   }, [
     canManageSelected,
     candidateDesignationId,
-    candidateLevelId,
     candidateSearch,
     selectedTeamId,
   ]);
@@ -534,14 +479,6 @@ export default function TeamsPage() {
     const selected = candidates.filter((candidate) =>
       selectedCandidateIds.includes(candidate.employeeId),
     );
-
-    if (
-      teamRole === "LEAD" &&
-      selected.some((candidate) => (candidate.levelRank ?? -1) < 4)
-    ) {
-      setError("Every selected Team Lead must be employee level L4 or above.");
-      return;
-    }
 
     setSaving(true);
     setError("");
@@ -631,7 +568,7 @@ export default function TeamsPage() {
     <div className="page-shell">
       <PageHeader
         title="Teams"
-        description="Create cross-functional teams in one form: departments, manager, employees, levels and team roles."
+        description="Create cross-functional teams in one form: departments, manager, employees and team roles."
       />
 
       <ErrorAlert message={error} />
@@ -729,7 +666,6 @@ export default function TeamsPage() {
                       {manager.designationName
                         ? ` - ${manager.designationName}`
                         : ""}
-                      {manager.levelCode ? ` - ${manager.levelCode}` : ""}
                     </option>
                   ))}
                 </select>
@@ -846,7 +782,6 @@ export default function TeamsPage() {
                     setSetupDesignationId(
                       event.target.value ? Number(event.target.value) : null,
                     );
-                    setSetupLevelId(null);
                     setSetupSelectedEmployeeIds([]);
                   }}
                 >
@@ -854,24 +789,6 @@ export default function TeamsPage() {
                   {setupDesignations.map((designation) => (
                     <option key={designation.id} value={designation.id}>
                       {designation.designationName}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  className="select"
-                  value={setupLevelId ?? ""}
-                  onChange={(event) => {
-                    setSetupLevelId(
-                      event.target.value ? Number(event.target.value) : null,
-                    );
-                    setSetupSelectedEmployeeIds([]);
-                  }}
-                >
-                  <option value="">All levels</option>
-                  {setupLevels.map((level) => (
-                    <option key={level.id} value={level.id}>
-                      {level.levelCode} - {level.levelName}
                     </option>
                   ))}
                 </select>
@@ -923,9 +840,6 @@ export default function TeamsPage() {
                             </span>
                             <span className="block text-xs text-slate-500">
                               {candidate.designationName ?? "No designation"}
-                              {candidate.levelCode
-                                ? ` · ${candidate.levelCode} - ${candidate.levelName ?? ""}`
-                                : ""}
                             </span>
                           </span>
                         </label>
@@ -969,7 +883,7 @@ export default function TeamsPage() {
                         <th>Employee</th>
                         <th>Department</th>
                         <th>Designation</th>
-                        <th>Level</th>
+
                         <th>Team Role</th>
                         <th />
                       </tr>
@@ -987,26 +901,13 @@ export default function TeamsPage() {
                           </td>
                           <td>{item.candidate.departmentName ?? "-"}</td>
                           <td>{item.candidate.designationName ?? "-"}</td>
-                          <td>
-                            {item.candidate.levelCode
-                              ? `${item.candidate.levelCode} - ${item.candidate.levelName ?? ""}`
-                              : "-"}
-                          </td>
+
                           <td>
                             <select
                               className="select min-w-36"
                               value={item.teamRole}
                               onChange={(event) => {
                                 const role = event.target.value;
-                                if (
-                                  role === "LEAD" &&
-                                  (item.candidate.levelRank ?? -1) < 4
-                                ) {
-                                  setError(
-                                    "Team Lead must be level L4 or above.",
-                                  );
-                                  return;
-                                }
 
                                 setPendingMembers((current) =>
                                   current.map((row) =>
@@ -1228,32 +1129,12 @@ export default function TeamsPage() {
                             ? Number(event.target.value)
                             : null,
                         );
-                        setCandidateLevelId(null);
                       }}
                     >
                       <option value="">All designations</option>
                       {existingDesignations.map((item) => (
                         <option key={item.id} value={item.id}>
                           {item.designationName}
-                        </option>
-                      ))}
-                    </select>
-
-                    <select
-                      className="select"
-                      value={candidateLevelId ?? ""}
-                      onChange={(event) =>
-                        setCandidateLevelId(
-                          event.target.value
-                            ? Number(event.target.value)
-                            : null,
-                        )
-                      }
-                    >
-                      <option value="">All levels</option>
-                      {existingLevels.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          {item.levelCode} - {item.levelName}
                         </option>
                       ))}
                     </select>
@@ -1311,9 +1192,6 @@ export default function TeamsPage() {
                                 <span className="block text-xs text-slate-500">
                                   {candidate.designationName ??
                                     "No designation"}
-                                  {candidate.levelCode
-                                    ? ` · ${candidate.levelCode} - ${candidate.levelName ?? ""}`
-                                    : ""}
                                 </span>
                               </span>
                             </label>
@@ -1358,9 +1236,6 @@ export default function TeamsPage() {
                     <p className="mt-1 text-xs text-slate-500">
                       {item.employeeCode}
                       {item.designationName ? ` - ${item.designationName}` : ""}
-                      {item.levelCode
-                        ? ` - ${item.levelCode} ${item.levelName ?? ""}`
-                        : ""}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
                       {item.departmentName || "No department"} - {item.teamRole}{" "}

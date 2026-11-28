@@ -28,6 +28,7 @@ import ContractsPage from "./pages/ContractsPage";
 import DashboardPage from "./pages/DashboardPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
 import DesignationsPage from "./pages/DesignationsPage";
+import JobRolesPage from "./pages/JobRolesPage";
 import EmployeeFormPage from "./pages/EmployeeFormPage";
 import EmployeeProfilePage from "./pages/EmployeeProfilePage";
 import AccountProfilePage from "./pages/AccountProfilePage";
@@ -52,7 +53,6 @@ import ResetPasswordPage from "./pages/ResetPasswordPage";
 import SalaryPage from "./pages/SalaryPage";
 import ShiftsPage from "./pages/ShiftsPage";
 import PoliciesPage from "./pages/PoliciesPage";
-import EmployeeLevelsPage from "./pages/EmployeeLevelsPage";
 import TaxFilingPage from "./pages/TaxFilingPage";
 import TaxTdsPage from "./pages/TaxTdsPage";
 import AdminTestDataPage from "./pages/AdminTestDataPage";
@@ -205,6 +205,14 @@ export default function App() {
           }
         />
         <Route
+          path="job-roles"
+          element={
+            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
+              <JobRolesPage />
+            </RoleGuard>
+          }
+        />
+        <Route
           path="shifts"
           element={
             <RoleGuard allowedRoles={["ADMIN", "HR"]}>
@@ -212,15 +220,6 @@ export default function App() {
             </RoleGuard>
           }
         />
-        <Route
-          path="employee-levels"
-          element={
-            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
-              <EmployeeLevelsPage />
-            </RoleGuard>
-          }
-        />
-
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="leave" element={<LeavePage />} />
         <Route

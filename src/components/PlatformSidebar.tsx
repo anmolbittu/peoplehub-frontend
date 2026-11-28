@@ -31,7 +31,6 @@ export const navGroups: MenuGroup[] = [
       { label: "Employees", icon: UsersRound },
       { label: "Departments", icon: Building2 },
       { label: "Designations", icon: IdCard },
-      { label: "Employee Levels", icon: Gauge },
       { label: "Shifts", icon: Clock3 },
     ],
   },

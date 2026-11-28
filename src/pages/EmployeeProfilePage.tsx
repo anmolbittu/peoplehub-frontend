@@ -445,8 +445,8 @@ export default function EmployeeProfilePage() {
               />
 
               <HeaderStat
-                label="Level"
-                value={employee.employment?.levelName || "—"}
+                label="Job Role"
+                value={employee.employment?.jobRoleName || "—"}
               />
 
               <HeaderStat
@@ -620,8 +620,8 @@ export default function EmployeeProfilePage() {
                 }
               />
               <ProfileField
-                label="Employee Level"
-                value={employee.employment?.levelName}
+                label="Job Role"
+                value={employee.employment?.jobRoleName}
               />
               <ProfileField
                 label="Reporting Manager"

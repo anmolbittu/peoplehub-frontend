@@ -32,7 +32,6 @@ import { useSelectedCompany } from "../context/SelectedCompany";
 import { apiErrorMessage } from "../services/api";
 import { departmentService } from "../services/departmentService";
 import { designationService } from "../services/designationService";
-import { employeeLevelService } from "../services/employeeLevelService";
 import { employeeService } from "../services/employeeService";
 import {
   employeeDraftService,
@@ -45,7 +44,6 @@ import type {
   Department,
   Designation,
   Employee,
-  EmployeeLevel,
   ManagerOption,
   PageResponse,
   Shift,
@@ -191,8 +189,6 @@ export default function EmployeesPage() {
 
   const [shiftId, setShiftId] = useState<number | null>(null);
 
-  const [levelId, setLevelId] = useState<number | null>(null);
-
   const [departments, setDepartments] = useState<Department[]>([]);
 
   const [designations, setDesignations] = useState<Designation[]>([]);
@@ -200,8 +196,6 @@ export default function EmployeesPage() {
   const [managers, setManagers] = useState<ManagerOption[]>([]);
 
   const [shifts, setShifts] = useState<Shift[]>([]);
-
-  const [levels, setLevels] = useState<EmployeeLevel[]>([]);
 
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -248,10 +242,9 @@ export default function EmployeesPage() {
 
   const filterCount = useMemo(
     () =>
-      [status, departmentId, designationId, managerId, shiftId, levelId].filter(
-        Boolean,
-      ).length,
-    [status, departmentId, designationId, managerId, shiftId, levelId],
+      [status, departmentId, designationId, managerId, shiftId].filter(Boolean)
+        .length,
+    [status, departmentId, designationId, managerId, shiftId],
   );
 
   const load = useCallback(async () => {
@@ -266,7 +259,6 @@ export default function EmployeesPage() {
         designationId,
         managerId,
         shiftId,
-        levelId,
         page: 0,
         size: 100,
       });
@@ -292,7 +284,6 @@ export default function EmployeesPage() {
     designationId,
     managerId,
     shiftId,
-    levelId,
     setSearchParams,
   ]);
 
@@ -302,7 +293,6 @@ export default function EmployeesPage() {
       designationService.list(),
       employeeService.managers(),
       shiftService.list(),
-      employeeLevelService.active(),
     ])
       .then(
         ([
@@ -310,13 +300,11 @@ export default function EmployeesPage() {
           designationsResponse,
           managersResponse,
           shiftsResponse,
-          levelsResponse,
         ]) => {
           setDepartments(departmentsResponse);
           setDesignations(designationsResponse);
           setManagers(managersResponse);
           setShifts(shiftsResponse);
-          setLevels(levelsResponse);
         },
       )
       .catch(() => undefined);
@@ -335,7 +323,6 @@ export default function EmployeesPage() {
     setDesignationId(null);
     setManagerId(null);
     setShiftId(null);
-    setLevelId(null);
 
     setLoading(true);
     setError("");
@@ -616,7 +603,7 @@ export default function EmployeesPage() {
               <input
                 type="search"
                 className="input input-with-icon"
-                placeholder="Search name, code, email, department, designation or level…"
+                placeholder="Search name, code, email, department, designation or job role…"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 onKeyDown={(event) => {
@@ -653,9 +640,10 @@ export default function EmployeesPage() {
               <FilterSelect
                 label="Department"
                 value={departmentId ? String(departmentId) : ""}
-                onChange={(value) =>
-                  setDepartmentId(value ? Number(value) : null)
-                }
+                onChange={(value) => {
+                  setDepartmentId(value ? Number(value) : null);
+                  setDesignationId(null);
+                }}
                 options={[
                   {
                     value: "",
@@ -681,27 +669,14 @@ export default function EmployeesPage() {
                     label: "All designations",
                   },
 
-                  ...designations.map((designation) => ({
-                    value: String(designation.id),
-                    label: designation.designationName,
-                  })),
-                ]}
-              />
-
-              <FilterSelect
-                label="Level"
-                value={levelId ? String(levelId) : ""}
-                onChange={(value) => setLevelId(value ? Number(value) : null)}
-                options={[
-                  {
-                    value: "",
-                    label: "All levels",
-                  },
-
-                  ...levels.map((level) => ({
-                    value: String(level.id),
-                    label: `${level.levelCode} · ${level.levelName}`,
-                  })),
+                  ...designations
+                    .filter(
+                      (d) => !departmentId || d.departmentId === departmentId,
+                    )
+                    .map((designation) => ({
+                      value: String(designation.id),
+                      label: designation.designationName,
+                    })),
                 ]}
               />
 
@@ -838,7 +813,7 @@ export default function EmployeesPage() {
 
                   <th className="px-5 py-4">Designation</th>
 
-                  <th className="px-5 py-4">Level</th>
+                  <th className="px-5 py-4">Job Role</th>
 
                   <th className="px-5 py-4">Manager</th>
 
@@ -882,7 +857,7 @@ export default function EmployeesPage() {
                     </td>
 
                     <td className="px-5 py-4">
-                      {employee.employment?.levelName ?? "—"}
+                      {employee.employment?.jobRoleName ?? "—"}
                     </td>
 
                     <td className="px-5 py-4">

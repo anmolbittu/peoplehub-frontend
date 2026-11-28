@@ -1,3 +1,4 @@
+import { Link, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   BriefcaseBusiness,
@@ -14,32 +15,29 @@ import { StatusBadge } from "../components/StatusBadge";
 import { apiErrorMessage } from "../services/api";
 import { departmentService } from "../services/departmentService";
 import { designationService } from "../services/designationService";
-import { employeeLevelService } from "../services/employeeLevelService";
-import type { Department, Designation, EmployeeLevel } from "../types";
+import type { Department, Designation } from "../types";
 
 interface DesignationFormState {
   designationCode: string;
   designationName: string;
   departmentId: number | null;
-  minimumLevelId: number | null;
-  maximumLevelId: number | null;
   description: string;
+  reactivate: boolean;
 }
 
 const emptyForm: DesignationFormState = {
   designationCode: "",
   designationName: "",
   departmentId: null,
-  minimumLevelId: null,
-  maximumLevelId: null,
   description: "",
+  reactivate: false,
 };
 
 export default function DesignationsPage() {
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
-  const [levels, setLevels] = useState<EmployeeLevel[]>([]);
   const [form, setForm] = useState<DesignationFormState>(emptyForm);
+  const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -47,7 +45,10 @@ export default function DesignationsPage() {
   const [saving, setSaving] = useState(false);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ACTIVE");
-  const [departmentFilter, setDepartmentFilter] = useState("ALL");
+  const [params] = useSearchParams();
+  const [departmentFilter, setDepartmentFilter] = useState(
+    params.get("departmentId") ?? "ALL",
+  );
   const [designationToDelete, setDesignationToDelete] =
     useState<Designation | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -57,12 +58,10 @@ export default function DesignationsPage() {
     setError("");
 
     try {
-      const [designationResult, departmentResult, levelResult] =
-        await Promise.allSettled([
-          designationService.list(),
-          departmentService.list(),
-          employeeLevelService.active(),
-        ]);
+      const [designationResult, departmentResult] = await Promise.allSettled([
+        designationService.list(),
+        departmentService.list(),
+      ]);
       if (designationResult.status === "fulfilled") {
         setDesignations(designationResult.value);
       } else {
@@ -79,16 +78,6 @@ export default function DesignationsPage() {
               apiErrorMessage(departmentResult.reason),
           );
       }
-      if (levelResult.status === "fulfilled") {
-        setLevels(levelResult.value);
-      } else {
-        setLevels([]);
-        if (designationResult.status === "fulfilled")
-          setError(
-            "Designations loaded, but employee levels failed: " +
-              apiErrorMessage(levelResult.reason),
-          );
-      }
     } catch (exception) {
       setError(apiErrorMessage(exception));
     } finally {
@@ -97,17 +86,20 @@ export default function DesignationsPage() {
   }, []);
 
   useEffect(() => {
+    const dep = params.get("departmentId");
+    setDepartmentFilter(dep ?? "ALL");
+    if (dep && Number.isSafeInteger(Number(dep)) && Number(dep) > 0) {
+      setEditingId(null);
+      setForm({ ...emptyForm, departmentId: Number(dep) });
+    }
+  }, [params]);
+  useEffect(() => {
     void load();
   }, [load]);
 
   const activeDepartments = useMemo(
     () => departments.filter((department) => department.status === "ACTIVE"),
     [departments],
-  );
-
-  const sortedLevels = useMemo(
-    () => [...levels].sort((a, b) => a.rankOrder - b.rankOrder),
-    [levels],
   );
 
   const filteredDesignations = useMemo(() => {
@@ -136,8 +128,13 @@ export default function DesignationsPage() {
   }, [departmentFilter, designations, search, statusFilter]);
 
   const resetForm = () => {
+    setFormOpen(false);
     setEditingId(null);
-    setForm(emptyForm);
+    setForm({
+      ...emptyForm,
+      departmentId:
+        departmentFilter === "ALL" ? null : Number(departmentFilter),
+    });
   };
 
   const edit = (designation: Designation) => {
@@ -146,13 +143,12 @@ export default function DesignationsPage() {
       designationCode: designation.designationCode,
       designationName: designation.designationName,
       departmentId: designation.departmentId ?? null,
-      minimumLevelId: designation.minimumLevelId ?? null,
-      maximumLevelId: designation.maximumLevelId ?? null,
       description: designation.description ?? "",
+      reactivate: false,
     });
     setError("");
     setNotice("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setFormOpen(true);
   };
 
   const save = async (event: React.FormEvent) => {
@@ -162,25 +158,13 @@ export default function DesignationsPage() {
     setNotice("");
 
     try {
-      if (!form.departmentId || !form.minimumLevelId || !form.maximumLevelId) {
-        throw new Error(
-          "Department, minimum level and maximum level are required.",
-        );
-      }
-
-      const minLevel = levels.find((item) => item.id === form.minimumLevelId);
-      const maxLevel = levels.find((item) => item.id === form.maximumLevelId);
-      if (minLevel && maxLevel && minLevel.rankOrder > maxLevel.rankOrder) {
-        throw new Error("Minimum level cannot be higher than maximum level.");
-      }
-
+      if (!form.departmentId) throw new Error("Department is required.");
       const payload = {
         designationCode: form.designationCode.trim().toUpperCase(),
         designationName: form.designationName.trim(),
         departmentId: form.departmentId,
-        minimumLevelId: form.minimumLevelId,
-        maximumLevelId: form.maximumLevelId,
         description: form.description.trim() || undefined,
+        reactivate: form.reactivate,
       };
 
       if (editingId) {
@@ -227,6 +211,19 @@ export default function DesignationsPage() {
       <PageHeader
         title="Designations"
         description="Create, edit and safely delete department-linked job titles."
+        actions={
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => {
+              resetForm();
+              setError("");
+              setFormOpen(true);
+            }}
+          >
+            <Plus size={16} /> Add Designation
+          </button>
+        }
       />
 
       <ErrorAlert message={error} />
@@ -236,169 +233,150 @@ export default function DesignationsPage() {
         </div>
       )}
 
-      <div className="grid gap-6 xl:grid-cols-[430px_1fr]">
-        <form onSubmit={save} className="card h-fit p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="rounded-2xl bg-cyan-50 p-3 text-cyan-600">
-                <BriefcaseBusiness size={20} />
-              </div>
-              <div>
-                <h2 className="font-bold text-slate-900">
-                  {editingId ? "Edit designation" : "Add designation"}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Department, title, code and allowed level range are editable.
-                </p>
-              </div>
-            </div>
-
-            {editingId && (
-              <button
-                type="button"
-                className="icon-button"
-                onClick={resetForm}
-                title="Cancel edit"
-              >
-                <X size={16} />
-              </button>
-            )}
-          </div>
-
-          <label className="label mt-5" htmlFor="designationCode">
-            Designation code
-          </label>
-          <input
-            id="designationCode"
-            required
-            className="input"
-            value={form.designationCode}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                designationCode: event.target.value.toUpperCase(),
-              }))
-            }
-            placeholder="JAVA_DEV"
-          />
-
-          <label className="label mt-4" htmlFor="designationName">
-            Designation name
-          </label>
-          <input
-            id="designationName"
-            required
-            className="input"
-            value={form.designationName}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                designationName: event.target.value,
-              }))
-            }
-            placeholder="Java Developer"
-          />
-
-          <label className="label mt-4" htmlFor="designationDepartment">
-            Department
-          </label>
-          <select
-            id="designationDepartment"
-            required
-            className="select"
-            value={form.departmentId ?? ""}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                departmentId: event.target.value
-                  ? Number(event.target.value)
-                  : null,
-              }))
-            }
+      <div className="grid gap-6">
+        {formOpen && (
+          <div
+            className="fixed inset-0 z-[110] flex items-start justify-center overflow-y-auto bg-slate-950/55 p-4 sm:items-center"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Manage designation"
           >
-            <option value="">Select department</option>
-            {activeDepartments.map((department) => (
-              <option key={department.id} value={department.id}>
-                {department.departmentName}
-              </option>
-            ))}
-          </select>
+            <form
+              onSubmit={save}
+              className="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="rounded-2xl bg-cyan-50 p-3 text-cyan-600">
+                    <BriefcaseBusiness size={20} />
+                  </div>
+                  <div>
+                    <h2 className="font-bold text-slate-900">
+                      {editingId ? "Edit designation" : "Add designation"}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      Department, title, code and description are editable.
+                    </p>
+                  </div>
+                </div>
 
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label>
-              <span className="label">Minimum level</span>
-              <select
+                {
+                  <button
+                    type="button"
+                    className="icon-button"
+                    onClick={resetForm}
+                    disabled={saving}
+                    title="Close form"
+                  >
+                    <X size={16} />
+                  </button>
+                }
+              </div>
+
+              <ErrorAlert message={error} />
+              <label className="label mt-5" htmlFor="designationCode">
+                Designation code
+              </label>
+              <input
+                id="designationCode"
                 required
-                className="select"
-                value={form.minimumLevelId ?? ""}
+                className="input"
+                value={form.designationCode}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
-                    minimumLevelId: event.target.value
+                    designationCode: event.target.value.toUpperCase(),
+                  }))
+                }
+                placeholder="JAVA_DEV"
+              />
+
+              <label className="label mt-4" htmlFor="designationName">
+                Designation name
+              </label>
+              <input
+                id="designationName"
+                required
+                className="input"
+                value={form.designationName}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    designationName: event.target.value,
+                  }))
+                }
+                placeholder="Java Developer"
+              />
+
+              <label className="label mt-4" htmlFor="designationDepartment">
+                Department
+              </label>
+              <select
+                id="designationDepartment"
+                required
+                className="select"
+                value={form.departmentId ?? ""}
+                onChange={(event) =>
+                  setForm((current) => ({
+                    ...current,
+                    departmentId: event.target.value
                       ? Number(event.target.value)
                       : null,
                   }))
                 }
               >
-                <option value="">Select</option>
-                {sortedLevels.map((level) => (
-                  <option key={level.id} value={level.id}>
-                    {level.levelCode} - {level.levelName}
+                <option value="">Select department</option>
+                {activeDepartments.map((department) => (
+                  <option key={department.id} value={department.id}>
+                    {department.departmentName}
                   </option>
                 ))}
               </select>
-            </label>
 
-            <label>
-              <span className="label">Maximum level</span>
-              <select
-                required
-                className="select"
-                value={form.maximumLevelId ?? ""}
+              <label className="label mt-4" htmlFor="designationDescription">
+                Description
+              </label>
+              <textarea
+                id="designationDescription"
+                className="input min-h-24 resize-y"
+                value={form.description}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
-                    maximumLevelId: event.target.value
-                      ? Number(event.target.value)
-                      : null,
+                    description: event.target.value,
                   }))
                 }
-              >
-                <option value="">Select</option>
-                {sortedLevels.map((level) => (
-                  <option key={level.id} value={level.id}>
-                    {level.levelCode} - {level.levelName}
-                  </option>
-                ))}
-              </select>
-            </label>
+                placeholder="Optional responsibilities / job family note"
+              />
+
+              {editingId &&
+                designations.find((d) => d.id === editingId)?.status ===
+                  "INACTIVE" && (
+                  <label className="mt-4 flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={form.reactivate}
+                      onChange={(e) =>
+                        setForm((current) => ({
+                          ...current,
+                          reactivate: e.target.checked,
+                        }))
+                      }
+                    />{" "}
+                    Reactivate this designation
+                  </label>
+                )}
+              <button disabled={saving} className="btn-primary mt-5 w-full">
+                {editingId ? <Edit3 size={16} /> : <Plus size={16} />}
+                {saving
+                  ? "Saving…"
+                  : editingId
+                    ? "Update designation"
+                    : "Add designation"}
+              </button>
+            </form>
           </div>
-
-          <label className="label mt-4" htmlFor="designationDescription">
-            Description
-          </label>
-          <textarea
-            id="designationDescription"
-            className="input min-h-24 resize-y"
-            value={form.description}
-            onChange={(event) =>
-              setForm((current) => ({
-                ...current,
-                description: event.target.value,
-              }))
-            }
-            placeholder="Optional responsibilities / job family note"
-          />
-
-          <button disabled={saving} className="btn-primary mt-5 w-full">
-            {editingId ? <Edit3 size={16} /> : <Plus size={16} />}
-            {saving
-              ? "Saving…"
-              : editingId
-                ? "Update designation"
-                : "Add designation"}
-          </button>
-        </form>
+        )}
 
         <section className="table-shell overflow-hidden">
           <div className="flex flex-wrap gap-3 border-b border-slate-200 p-4">
@@ -458,7 +436,6 @@ export default function DesignationsPage() {
                     <th className="px-5 py-4">Code</th>
                     <th className="px-4 py-4">Designation</th>
                     <th className="px-4 py-4">Department</th>
-                    <th className="px-4 py-4">Allowed Levels</th>
                     <th className="px-4 py-4">Status</th>
                     <th className="px-4 py-4">Actions</th>
                   </tr>
@@ -476,6 +453,12 @@ export default function DesignationsPage() {
                         <div className="font-bold text-slate-800">
                           {designation.designationName}
                         </div>
+                        <Link
+                          className="mt-1 block text-xs font-semibold text-violet-600"
+                          to={`/job-roles?designationId=${designation.id}`}
+                        >
+                          View job roles →
+                        </Link>
                         {designation.description && (
                           <div className="mt-1 max-w-sm text-xs text-slate-500">
                             {designation.description}
@@ -484,17 +467,6 @@ export default function DesignationsPage() {
                       </td>
                       <td className="px-4 py-4 text-slate-600">
                         {designation.departmentName ?? "Legacy / not assigned"}
-                      </td>
-                      <td className="px-4 py-4">
-                        {designation.minimumLevelCode &&
-                        designation.maximumLevelCode ? (
-                          <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700">
-                            {designation.minimumLevelCode} →{" "}
-                            {designation.maximumLevelCode}
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">Not configured</span>
-                        )}
                       </td>
                       <td className="px-4 py-4">
                         <StatusBadge status={designation.status} />

@@ -113,7 +113,7 @@ export default function EmployeeDashboard() {
   const roleLine = [
     profile?.employment?.designationName ?? "Employee",
     profile?.employment?.departmentName,
-    profile?.employment?.levelName,
+    profile?.employment?.jobRoleName,
   ]
     .filter(Boolean)
     .join(" · ");
