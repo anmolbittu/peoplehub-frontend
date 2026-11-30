@@ -66,33 +66,48 @@ export function ProjectOverviewPage() {
     }, {}),
   );
   return (
-    <div className="space-y-5">
+    <div className="ph-work-overview space-y-3">
       {err && (
         <PanelError
           text={`Project details loaded, but issues could not be loaded: ${err}`}
         />
       )}
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="ph-work-metrics">
         {[
           ["Total issues", total],
           ["Open issues", total - closed],
           ["Closed issues", closed],
           ["Hours logged", spent.toFixed(1)],
         ].map(([label, value]) => (
-          <div className="card p-4" key={label}>
+          <div className="ph-work-metric" key={label}>
             <p className="text-xs font-semibold text-slate-500">{label}</p>
-            <p className="mt-2 text-3xl font-extrabold text-slate-900 dark:text-white">
+            <p className="mt-1 text-xl font-semibold text-slate-900 dark:text-white">
               {value}
             </p>
           </div>
         ))}
       </div>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-3 items-start xl:grid-cols-2">
         <section className="card space-y-4 p-5">
           <h2 className="text-lg font-bold">About the project</h2>
           <p className="whitespace-pre-wrap text-sm leading-6 text-slate-600 dark:text-slate-300">
             {project.description || "No project description yet."}
           </p>
+          {project.progress?.completionPercentage != null && (
+            <div className="ph-work-progress">
+              <span>
+                Task completion ·{" "}
+                {Math.round(project.progress.completionPercentage)}%
+              </span>
+              <div>
+                <i
+                  style={{
+                    width: `${Math.max(0, Math.min(100, project.progress.completionPercentage))}%`,
+                  }}
+                />
+              </div>
+            </div>
+          )}
           <dl className="grid grid-cols-2 gap-3 text-sm">
             {[
               ["Status", plainLabel(project.status)],
@@ -132,7 +147,7 @@ export function ProjectOverviewPage() {
                 <Link
                   key={name}
                   to={`issues?tracker=${encodeURIComponent(name)}`}
-                  className="group rounded-2xl border border-slate-200 bg-slate-50 p-4 transition hover:border-violet-300 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-800"
+                  className="group rounded-lg border border-slate-200 bg-slate-50 p-3 transition hover:border-violet-300 hover:bg-violet-50 dark:border-slate-700 dark:bg-slate-800"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-bold text-slate-900 dark:text-white">

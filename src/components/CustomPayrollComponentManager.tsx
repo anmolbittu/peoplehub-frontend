@@ -1077,7 +1077,7 @@ export function CustomPayrollComponentManager({
   }, [employeeCandidates]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {!embedded ? (
         <PageHeader
           title={isAllowance ? "Allowances" : "Custom Deductions"}
@@ -1088,12 +1088,12 @@ export function CustomPayrollComponentManager({
           }
           actions={
             <button type="button" className="btn-primary" onClick={openCreate}>
-              <Plus size={16} /> Create {noun}
+              <Plus size={16} /> Add {noun}
             </button>
           }
         />
       ) : (
-        <div className="flex flex-wrap items-start justify-between gap-3 rounded-3xl border border-violet-200 bg-violet-50/60 p-5 dark:border-violet-900/40 dark:bg-violet-950/20">
+        <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <div>
             <h2 className="text-lg font-black">
               {isAllowance ? "Allowance Rules" : "Custom Deduction Rules"}
@@ -1103,7 +1103,7 @@ export function CustomPayrollComponentManager({
             </p>
           </div>
           <button type="button" className="btn-primary" onClick={openCreate}>
-            <Plus size={16} /> Create {noun}
+            <Plus size={16} /> Add {noun}
           </button>
         </div>
       )}
@@ -1116,7 +1116,7 @@ export function CustomPayrollComponentManager({
       )}
 
       <section className="card overflow-hidden">
-        <div className="flex flex-wrap gap-3 border-b border-slate-200 p-5 dark:border-slate-800">
+        <div className="flex flex-wrap gap-3 border-b border-slate-200 p-3 dark:border-slate-800">
           <div className="relative min-w-[260px] flex-1">
             <Search
               size={16}
@@ -1147,11 +1147,11 @@ export function CustomPayrollComponentManager({
             No custom {noun.toLowerCase()}s found.
           </div>
         ) : (
-          <div className="grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 p-3 md:grid-cols-2 xl:grid-cols-3">
             {filtered.map((component) => (
               <article
                 key={component.id}
-                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+                className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
@@ -1174,7 +1174,7 @@ export function CustomPayrollComponentManager({
                   </span>
                 </div>
 
-                <div className="mt-4 rounded-2xl bg-slate-50 p-4 dark:bg-slate-800/60">
+                <div className="mt-3 rounded-lg bg-slate-50 p-3 dark:bg-slate-800/60">
                   <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">
                     Rule
                   </p>
@@ -1183,7 +1183,7 @@ export function CustomPayrollComponentManager({
                   </p>
                 </div>
 
-                <div className="mt-4 space-y-2 text-sm">
+                <div className="mt-3 space-y-1 text-sm">
                   <InfoLine
                     label="Applies to"
                     value={scopeSummary(component)}
@@ -1199,7 +1199,7 @@ export function CustomPayrollComponentManager({
                   />
                 </div>
 
-                <div className="mt-4 flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <div className="mt-3 flex justify-end gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
                   <button
                     type="button"
                     className="icon-button"
@@ -1240,7 +1240,7 @@ export function CustomPayrollComponentManager({
       {formOpen && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm">
           <div className="flex max-h-[96vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-950">
-            <div className="flex items-center justify-between border-b border-slate-200 px-6 py-5 dark:border-slate-800">
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
               <div>
                 <h2 className="text-xl font-black">
                   {editing ? `Edit ${noun}` : `Create ${noun}`}
@@ -1259,7 +1259,7 @@ export function CustomPayrollComponentManager({
               </button>
             </div>
 
-            <div className="space-y-5 overflow-y-auto p-6">
+            <div className="space-y-3 overflow-y-auto p-4">
               <ErrorAlert message={error} />
 
               <Section
@@ -1984,7 +1984,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-800">
+    <section className="rounded-3xl border border-slate-200 p-3 dark:border-slate-800">
       <div className="mb-5 flex items-start gap-3">
         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-violet-100 font-black text-violet-700 dark:bg-violet-950/40 dark:text-violet-200">
           {icon ?? number}

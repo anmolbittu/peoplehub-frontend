@@ -1,3 +1,4 @@
+import { useWorkspaceAccess } from "../hooks/useWorkspaceAccess";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -34,6 +35,10 @@ const emptyForm: DesignationFormState = {
 };
 
 export default function DesignationsPage() {
+  const { navigation } = useWorkspaceAccess();
+  const canCreate = navigation?.permissions["DESIGNATIONS.CREATE"] === true;
+  const canEdit = navigation?.permissions["DESIGNATIONS.EDIT"] === true;
+  const canDelete = navigation?.permissions["DESIGNATIONS.DELETE"] === true;
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [form, setForm] = useState<DesignationFormState>(emptyForm);
@@ -211,7 +216,7 @@ export default function DesignationsPage() {
       <PageHeader
         title="Designations"
         description="Create, edit and safely delete department-linked job titles."
-        actions={
+        actions={canCreate ? (
           <button
             type="button"
             className="btn-primary"
@@ -223,7 +228,7 @@ export default function DesignationsPage() {
           >
             <Plus size={16} /> Add Designation
           </button>
-        }
+        ) : undefined}
       />
 
       <ErrorAlert message={error} />
@@ -476,6 +481,7 @@ export default function DesignationsPage() {
                           <button
                             type="button"
                             className="icon-button"
+                            disabled={!canEdit}
                             title="Edit designation"
                             onClick={() => edit(designation)}
                           >
@@ -485,6 +491,7 @@ export default function DesignationsPage() {
                             <button
                               type="button"
                               className="icon-button text-rose-600"
+                              disabled={!canDelete}
                               title="Delete designation"
                               onClick={() =>
                                 setDesignationToDelete(designation)

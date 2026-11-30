@@ -6,13 +6,13 @@ import { PageHeader } from "../components/PageHeader";
 
 export default function DeductionsPage() {
   return (
-    <div className="page-shell space-y-6">
+    <div className="page-shell space-y-4">
       <PageHeader
         title="Deductions"
         description="Manage statutory deductions, automatic loan recovery and custom company deductions with payable-salary bases and employee/department scope rules."
       />
 
-      <section className="card p-5 sm:p-6">
+      <section className="card p-4">
         <div className="mb-4">
           <h2 className="section-title">System payroll deductions</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -24,17 +24,17 @@ export default function DeductionsPage() {
           <SystemDeductionCard
             icon={<Banknote size={18} />}
             title="Loan / Advance Recovery"
-            description="Payroll automatically uses the employee's frozen EMI schedule for the selected month and shows the recovery amount separately."
+            description="Automatic monthly EMI recovery."
           />
           <SystemDeductionCard
             icon={<Landmark size={18} />}
             title="PF / EPS / ESI / PT"
-            description="Calculated from statutory profiles and effective-dated statutory rules."
+            description="Effective-dated statutory rules."
           />
           <SystemDeductionCard
             icon={<ReceiptIndianRupee size={18} />}
             title="TDS / Income Tax"
-            description="Calculated from the employee tax profile, tax regime, declarations and YTD payroll."
+            description="Tax profile, regime and YTD payroll."
           />
         </div>
       </section>
@@ -55,8 +55,8 @@ function SystemDeductionCard({
   description: string;
 }) {
   return (
-    <div className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-      <div className="mb-2 flex items-center gap-2 font-black text-violet-700 dark:text-violet-300">
+    <div className="rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+      <div className="mb-2 flex items-center gap-2 font-semibold text-violet-700 dark:text-violet-300">
         {icon}
         {title}
       </div>

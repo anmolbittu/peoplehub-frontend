@@ -1,3 +1,4 @@
+import "../styles/work-management.css";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, FolderPlus, GitBranch, Layers3 } from "lucide-react";
@@ -112,7 +113,7 @@ export default function ProjectNewPage() {
     }
   }
   return (
-    <main className="page-shell mx-auto max-w-6xl space-y-5">
+    <main className="page-shell ph-work mx-auto max-w-5xl space-y-3">
       <Link
         to="/projects"
         className="inline-flex items-center gap-2 text-sm text-violet-700"
@@ -123,7 +124,7 @@ export default function ProjectNewPage() {
         <p className="text-xs font-bold uppercase tracking-widest text-violet-600">
           Work Management
         </p>
-        <h1 className="text-3xl font-extrabold">Create a project</h1>
+        <h1 className="text-2xl font-bold">Create a project</h1>
         <p className="text-sm text-slate-500">
           Set up a project or subproject. Your authenticated account becomes its
           owner.
@@ -137,8 +138,8 @@ export default function ProjectNewPage() {
           {error}
         </div>
       )}
-      <form onSubmit={submit} className="space-y-5">
-        <section className="card space-y-4 p-6">
+      <form onSubmit={submit} className="space-y-3">
+        <section className="card space-y-3 p-4">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <FolderPlus className="text-violet-600" /> Basic Information
           </h2>
@@ -183,7 +184,7 @@ export default function ProjectNewPage() {
             />
           </label>
         </section>
-        <section className="card space-y-4 p-6">
+        <section className="card space-y-3 p-4">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <GitBranch className="text-violet-600" /> Project Classification &
             Hierarchy
@@ -271,7 +272,7 @@ export default function ProjectNewPage() {
             </label>
           </div>
         </section>
-        <section className="card space-y-4 p-6">
+        <section className="card space-y-3 p-4">
           <h2 className="flex items-center gap-2 text-lg font-bold">
             <Layers3 className="text-violet-600" /> Enabled Project Modules
           </h2>
@@ -283,7 +284,7 @@ export default function ProjectNewPage() {
             {MODULES.map((m) => (
               <label
                 key={m.code}
-                className="flex items-center gap-2 rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-700"
+                className="flex items-center gap-2 rounded-lg border border-slate-200 p-2 text-sm dark:border-slate-700"
               >
                 <input
                   type="checkbox"

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { useAuth } from "../context/AuthContext";
+import { useWorkspaceAccess } from "../hooks/useWorkspaceAccess";
 import { apiErrorMessage } from "../services/api";
 import {
   statutoryService,
@@ -106,10 +106,12 @@ export function PayrollRuleMasters({
   showPf = true,
   showCessEditor = true,
 }: Props) {
-  const { user } = useAuth();
-
-  const isAdmin = user?.role === "ADMIN";
-  const canManageTds = user?.role === "ADMIN" || user?.role === "HR";
+  const { navigation } = useWorkspaceAccess();
+  const isAdmin = navigation?.role === "ADMIN";
+  const canManageTds = (isAdmin || navigation?.role === "HR") && navigation?.permissions["TAX.EDIT"] === true;
+  const [canEditTax,setCanEditTax]=useState(false);
+  const [taxNotice,setTaxNotice]=useState("");
+  useEffect(()=>{let active=true; taxService.editAccess().then(v=>{if(active)setCanEditTax(v);}).catch(()=>{if(active)setCanEditTax(false);});return()=>{active=false;};},[]);
 
   const [configuration, setConfiguration] = useState<TaxConfiguration | null>(
     null,
@@ -117,6 +119,7 @@ export function PayrollRuleMasters({
   const [regimeForms, setRegimeForms] = useState<Record<number, RegimeForm>>(
     {},
   );
+  const [newSlabIndex,setNewSlabIndex]=useState<number|null>(null);
   const [activeRegimeId, setActiveRegimeId] = useState<number | null>(null);
 
   const [pfRule, setPfRule] = useState<StatutoryRule | null>(null);
@@ -268,21 +271,12 @@ export function PayrollRuleMasters({
   };
 
   const addSlab = (regimeId: number) => {
-    const current = regimeForms[regimeId];
-    if (!current) return;
-
-    updateRegimeForm(regimeId, {
-      slabs: [
-        ...current.slabs,
-        {
-          ageCategory: "ALL",
-          minIncome: "0",
-          maxIncome: "",
-          fixedTaxAmount: "0",
-          taxRate: "0",
-        },
-      ],
-    });
+    if (!canEditTax || saving) return;
+    const current=regimeForms[regimeId]; if(!current)return;
+    const last=current.slabs[current.slabs.length-1];
+    updateRegimeForm(regimeId,{slabs:[...current.slabs,{ageCategory:last?.ageCategory??"ALL",minIncome:last?.maxIncome??"",maxIncome:"",fixedTaxAmount:"",taxRate:""}]});
+    setNewSlabIndex(current.slabs.length);
+    setTaxNotice("New slab added below. Enter its values and save tax slabs. Review the preceding slab's upper bound.");
   };
 
   const removeSlab = (regimeId: number, index: number) => {
@@ -295,7 +289,7 @@ export function PayrollRuleMasters({
   };
 
   const saveTax = async () => {
-    if (!activeRegime || !activeRegimeForm) return;
+    if (!activeRegime || !activeRegimeForm || !canEditTax) return;
 
     setSaving(true);
     setError("");
@@ -310,10 +304,9 @@ export function PayrollRuleMasters({
         status: activeRegimeForm.status,
       };
 
-      await taxService.updateRegime(activeRegime.id, payload);
-
-      await taxService.replaceSlabs(
-        activeRegime.id,
+      if (!activeRegimeForm.slabs.length || activeRegimeForm.slabs.some(s=>!s.minIncome.trim()||!s.taxRate.trim()||!Number.isFinite(Number(s.minIncome))||!Number.isFinite(Number(s.taxRate))||Number(s.minIncome)<0||Number(s.taxRate)<0||Number(s.taxRate)>100||(s.maxIncome.trim()&&Number(s.maxIncome)<Number(s.minIncome)))) throw new Error("Enter a valid minimum income and tax rate for each slab; maximum must not be below minimum.");
+      await taxService.saveConfiguration(
+        activeRegime.id, payload,
         activeRegimeForm.slabs.map((slab) => ({
           ageCategory: slab.ageCategory.trim() || "ALL",
           minIncome: numeric(slab.minIncome),
@@ -326,6 +319,8 @@ export function PayrollRuleMasters({
       );
 
       await load();
+      setTaxNotice("Tax configuration saved.");
+      setNewSlabIndex(null);
     } catch (exception) {
       setError(apiErrorMessage(exception));
     } finally {
@@ -552,6 +547,8 @@ export function PayrollRuleMasters({
             </span>
           </div>
 
+          {!canEditTax&&<p className="mb-3 rounded-lg border p-3 text-sm text-slate-500">Tax regimes are shared statutory masters. In a multi-company installation, sign in as Super Admin and select a company to edit them. Employee TDS profiles remain company-specific.</p>}
+          {taxNotice&&<p role="status" className="mb-3 text-sm text-violet-600">{taxNotice}</p>}
           {configuration && configuration.regimes.length > 0 ? (
             <>
               <div className="mb-4 flex flex-wrap gap-2">
@@ -564,7 +561,7 @@ export function PayrollRuleMasters({
                         ? "rounded-xl bg-violet-600 px-4 py-2 text-sm font-black text-white"
                         : "rounded-xl bg-slate-100 px-4 py-2 text-sm font-bold text-slate-600 dark:bg-slate-800 dark:text-slate-200"
                     }
-                    onClick={() => setActiveRegimeId(regime.id)}
+                    onClick={() => {setActiveRegimeId(regime.id);setNewSlabIndex(null);setTaxNotice("");}}
                   >
                     {regime.name}
                     {regime.defaultRegime ? " · Default" : ""}
@@ -578,7 +575,7 @@ export function PayrollRuleMasters({
                     <MoneyField
                       label="Standard Deduction"
                       value={activeRegimeForm.standardDeduction}
-                      disabled={!isAdmin}
+                      disabled={!canEditTax}
                       onChange={(value) =>
                         updateRegimeForm(activeRegime.id, {
                           standardDeduction: value,
@@ -589,7 +586,7 @@ export function PayrollRuleMasters({
                     <MoneyField
                       label="Rebate Income Limit"
                       value={activeRegimeForm.rebateIncomeLimit}
-                      disabled={!isAdmin}
+                      disabled={!canEditTax}
                       onChange={(value) =>
                         updateRegimeForm(activeRegime.id, {
                           rebateIncomeLimit: value,
@@ -600,7 +597,7 @@ export function PayrollRuleMasters({
                     <MoneyField
                       label="Maximum Rebate"
                       value={activeRegimeForm.maxRebate}
-                      disabled={!isAdmin}
+                      disabled={!canEditTax}
                       onChange={(value) =>
                         updateRegimeForm(activeRegime.id, {
                           maxRebate: value,
@@ -620,7 +617,7 @@ export function PayrollRuleMasters({
                             min="0"
                             max="100"
                             step="0.01"
-                            disabled={!isAdmin}
+                            disabled={!canEditTax}
                             value={activeRegimeForm.cessRate}
                             onChange={(event) =>
                               updateRegimeForm(activeRegime.id, {
@@ -629,7 +626,7 @@ export function PayrollRuleMasters({
                             }
                           />
                         </label>
-                        {isAdmin && (
+                        {canEditTax && (
                           <button
                             type="button"
                             className="mt-2 text-xs font-bold text-rose-600"
@@ -663,10 +660,11 @@ export function PayrollRuleMasters({
                     <div className="mb-2 flex items-center justify-between gap-3">
                       <h3 className="font-black">Tax slabs</h3>
 
-                      {isAdmin && (
+                      {canEditTax && (
                         <button
                           type="button"
                           className="btn-secondary"
+                          disabled={saving}
                           onClick={() => addSlab(activeRegime.id)}
                         >
                           <Plus size={14} />
@@ -684,7 +682,7 @@ export function PayrollRuleMasters({
                             <th className="px-3 py-3">Tax Rate %</th>
                             <th className="px-3 py-3">Min. Income</th>
                             <th className="px-3 py-3">Max. Income</th>
-                            {isAdmin && (
+                            {canEditTax && (
                               <th className="px-3 py-3 text-right">Action</th>
                             )}
                           </tr>
@@ -698,7 +696,7 @@ export function PayrollRuleMasters({
                               <td className="px-3 py-2">
                                 <input
                                   className="input"
-                                  disabled={!isAdmin}
+                                  disabled={!canEditTax}
                                   value={slab.ageCategory}
                                   onChange={(event) =>
                                     updateSlab(
@@ -716,7 +714,7 @@ export function PayrollRuleMasters({
                                   type="number"
                                   min="0"
                                   step="0.01"
-                                  disabled={!isAdmin}
+                                  disabled={!canEditTax}
                                   value={slab.fixedTaxAmount}
                                   onChange={(event) =>
                                     updateSlab(
@@ -735,7 +733,7 @@ export function PayrollRuleMasters({
                                   min="0"
                                   max="100"
                                   step="0.01"
-                                  disabled={!isAdmin}
+                                  disabled={!canEditTax}
                                   value={slab.taxRate}
                                   onChange={(event) =>
                                     updateSlab(
@@ -752,7 +750,8 @@ export function PayrollRuleMasters({
                                   className="input"
                                   type="number"
                                   min="0"
-                                  disabled={!isAdmin}
+                                  disabled={!canEditTax}
+                                  autoFocus={index===newSlabIndex}
                                   value={slab.minIncome}
                                   onChange={(event) =>
                                     updateSlab(
@@ -770,7 +769,7 @@ export function PayrollRuleMasters({
                                   type="number"
                                   min="0"
                                   placeholder="No limit"
-                                  disabled={!isAdmin}
+                                  disabled={!canEditTax}
                                   value={slab.maxIncome}
                                   onChange={(event) =>
                                     updateSlab(
@@ -782,7 +781,7 @@ export function PayrollRuleMasters({
                                   }
                                 />
                               </td>
-                              {isAdmin && (
+                              {canEditTax && (
                                 <td className="px-3 py-2 text-right">
                                   <button
                                     type="button"
@@ -825,7 +824,7 @@ export function PayrollRuleMasters({
                     </div>
                   )}
 
-                  {isAdmin && (
+                  {canEditTax && (
                     <div className="flex flex-wrap items-end justify-between gap-3">
                       <label className="flex items-center gap-2 text-sm font-bold">
                         <input

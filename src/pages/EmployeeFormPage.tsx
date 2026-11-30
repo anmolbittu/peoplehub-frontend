@@ -1,3 +1,5 @@
+
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -16,12 +18,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-import {
-  Link,
-  useNavigate,
-  useParams,
-  useSearchParams,
-} from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { ErrorAlert, LoadingBlock } from "../components/Feedback";
 import { ActionDialog } from "../components/ActionDialog";
@@ -41,13 +38,11 @@ import { jobRoleService, type JobRole } from "../services/jobRoleService";
 import { designationService } from "../services/designationService";
 
 import { employeeService } from "../services/employeeService";
-import {
-  employeeDraftService,
-  type EmployeeDraft,
-} from "../services/employeeDraftService";
+import { employeeDraftService, type EmployeeDraft } from "../services/employeeDraftService";
 import { employeeCodeService } from "../services/employeeCodeService";
 
 import { documentService } from "../services/documentService";
+
 
 import { shiftService } from "../services/shiftService";
 
@@ -58,10 +53,7 @@ import { taxService } from "../services/taxService";
 import { salaryService } from "../services/salaryService";
 import { CustomPayrollComponentManager } from "../components/CustomPayrollComponentManager";
 
-import {
-  contractService,
-  type ContractPayload,
-} from "../services/contractService";
+import { contractService, type ContractPayload } from "../services/contractService";
 
 import type {
   Address,
@@ -360,10 +352,7 @@ function emptyBankAccount(primary = false): PendingBankAccount {
   };
 }
 
-function emptyDocument(
-  name = "",
-  documentTypeId: number | null = null,
-): PendingDocument {
+function emptyDocument(name = "", documentTypeId: number | null = null): PendingDocument {
   return {
     key: clientKey("document"),
     documentTypeId,
@@ -373,6 +362,7 @@ function emptyDocument(
     file: null,
   };
 }
+
 
 type EmployeeFormTab =
   | "PERSONAL"
@@ -412,14 +402,18 @@ export default function EmployeeFormPage() {
    * In that mode only Salary & Contract is rendered and Save/Cancel return
    * to Payroll -> Contracts instead of the employee profile.
    */
-  const payrollContractMode = searchParams.get("mode") === "payroll-contract";
+  const payrollContractMode =
+    searchParams.get("mode") === "payroll-contract";
 
-  const returnTo = searchParams.get("returnTo") || "/contracts";
+  const returnTo =
+    searchParams.get("returnTo") || "/contracts";
 
-  const requestedContractIdRaw = searchParams.get("contractId");
+  const requestedContractIdRaw =
+    searchParams.get("contractId");
 
   const requestedContractId =
-    requestedContractIdRaw && Number.isFinite(Number(requestedContractIdRaw))
+    requestedContractIdRaw &&
+    Number.isFinite(Number(requestedContractIdRaw))
       ? Number(requestedContractIdRaw)
       : null;
 
@@ -432,13 +426,11 @@ export default function EmployeeFormPage() {
 
   const initialTab = (() => {
     const requested = searchParams.get("tab")?.trim().toUpperCase();
-    if (requested === "SALARY" || requested === "SALARY_CONTRACT")
-      return "SALARY" as EmployeeFormTab;
+    if (requested === "SALARY" || requested === "SALARY_CONTRACT") return "SALARY" as EmployeeFormTab;
     if (requested === "CONTACT") return "CONTACT" as EmployeeFormTab;
     if (requested === "WORK") return "WORK" as EmployeeFormTab;
     if (requested === "BANK") return "BANK" as EmployeeFormTab;
-    if (requested === "PF_TAX" || requested === "PF")
-      return "PF_TAX" as EmployeeFormTab;
+    if (requested === "PF_TAX" || requested === "PF") return "PF_TAX" as EmployeeFormTab;
     if (requested === "PREVIOUS_TAX") return "PREVIOUS_TAX" as EmployeeFormTab;
     if (requested === "DOCUMENTS") return "DOCUMENTS" as EmployeeFormTab;
     return "PERSONAL" as EmployeeFormTab;
@@ -455,13 +447,11 @@ export default function EmployeeFormPage() {
     }
 
     const requested = searchParams.get("tab")?.trim().toUpperCase();
-    if (requested === "SALARY" || requested === "SALARY_CONTRACT")
-      setActiveTab("SALARY");
+    if (requested === "SALARY" || requested === "SALARY_CONTRACT") setActiveTab("SALARY");
     else if (requested === "CONTACT") setActiveTab("CONTACT");
     else if (requested === "WORK") setActiveTab("WORK");
     else if (requested === "BANK") setActiveTab("BANK");
-    else if (requested === "PF_TAX" || requested === "PF")
-      setActiveTab("PF_TAX");
+    else if (requested === "PF_TAX" || requested === "PF") setActiveTab("PF_TAX");
     else if (requested === "PREVIOUS_TAX") setActiveTab("PREVIOUS_TAX");
     else if (requested === "DOCUMENTS") setActiveTab("DOCUMENTS");
     else setActiveTab("PERSONAL");
@@ -477,50 +467,34 @@ export default function EmployeeFormPage() {
   // forward-only salary revision validation. Payroll -> Contracts edit also
   // always permits historical effective dates.
   const testDataMode =
-    payrollContractMode || import.meta.env.VITE_TEST_DATA_MODE !== "false";
+    payrollContractMode ||
+    import.meta.env.VITE_TEST_DATA_MODE !== "false";
 
   const activeMembership = accountScope?.companies.find(
-    (c) =>
-      c.status === "ACTIVE" &&
-      (!selectedCompany || c.slug === selectedCompany.slug),
+    (c) => c.status === "ACTIVE" &&
+      (!selectedCompany || c.slug === selectedCompany.slug)
   );
-  const effectiveRole =
-    accountScope?.platformAdmin && selectedCompany
-      ? "ADMIN"
-      : (activeMembership?.role ?? user?.role);
-  const canManageSensitive =
-    effectiveRole === "ADMIN" || effectiveRole === "HR";
+  const effectiveRole = accountScope?.platformAdmin && selectedCompany
+    ? "ADMIN"
+    : activeMembership?.role ?? user?.role;
+  const canManageSensitive = effectiveRole === "ADMIN" || effectiveRole === "HR";
   const canEditStatutorySensitive = canManageSensitive;
 
   const [form, setForm] = useState<EmployeeCreatePayload>(createEmptyForm);
   const [employeeCodeMessage, setEmployeeCodeMessage] = useState("");
 
-  const [draftId, setDraftId] = useState<string | null>(
-    searchParams.get("draft"),
-  );
+  const [draftId, setDraftId] = useState<string | null>(searchParams.get("draft"));
   const [completedDraftTabs, setCompletedDraftTabs] = useState<string[]>([]);
   const [draftBusy, setDraftBusy] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
+
 
   const [departments, setDepartments] = useState<Department[]>([]);
 
   const [designations, setDesignations] = useState<Designation[]>([]);
   const [jobRoles, setJobRoles] = useState<JobRole[]>([]);
   const [jobRoleError, setJobRoleError] = useState("");
-  useEffect(() => {
-    let live = true;
-    jobRoleService
-      .list()
-      .then((r) => {
-        if (live) setJobRoles(r);
-      })
-      .catch((e) => {
-        if (live) setJobRoleError(apiErrorMessage(e));
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
+  useEffect(() => { let live=true; jobRoleService.list().then(r=>{if(live)setJobRoles(r);}).catch(e=>{if(live)setJobRoleError(apiErrorMessage(e));}); return ()=>{live=false;}; }, []);
 
   const [shifts, setShifts] = useState<Shift[]>([]);
 
@@ -529,6 +503,7 @@ export default function EmployeeFormPage() {
   const [currentUserProfile, setCurrentUserProfile] = useState<Employee | null>(
     null,
   );
+
 
   const [error, setError] = useState("");
 
@@ -558,10 +533,8 @@ export default function EmployeeFormPage() {
   const [statutoryDetails, setStatutoryDetails] =
     useState<PendingStatutoryDetails>(emptyStatutoryDetails);
 
-  const [taxConfiguration, setTaxConfiguration] =
-    useState<TaxConfiguration | null>(null);
-  const [employeeTaxProfile, setEmployeeTaxProfile] =
-    useState<EmployeeTaxProfile | null>(null);
+  const [taxConfiguration, setTaxConfiguration] = useState<TaxConfiguration | null>(null);
+  const [employeeTaxProfile, setEmployeeTaxProfile] = useState<EmployeeTaxProfile | null>(null);
   const [selectedTaxRegimeId, setSelectedTaxRegimeId] = useState<number>(0);
   const [previousEmployerIncome, setPreviousEmployerIncome] = useState("");
   const [previousEmployerTds, setPreviousEmployerTds] = useState("");
@@ -572,21 +545,12 @@ export default function EmployeeFormPage() {
   const [salaryComponents, setSalaryComponents] = useState<SalaryComponent[]>(
     [],
   );
-  const [payrollCreateKind, setPayrollCreateKind] = useState<
-    "ALLOWANCE" | "DEDUCTION" | null
-  >(null);
+  const [payrollCreateKind, setPayrollCreateKind] = useState<"ALLOWANCE" | "DEDUCTION" | null>(null);
   const [payrollSyncNotice, setPayrollSyncNotice] = useState("");
 
   const refreshPayrollComponents = async () => {
     const rows = await salaryService.components();
-    setSalaryComponents(
-      rows.filter(
-        (item) =>
-          item.status === "ACTIVE" &&
-          !item.systemManaged &&
-          item.scheduleType !== "ONE_TIME",
-      ),
-    );
+    setSalaryComponents(rows.filter((item) => item.status === "ACTIVE" && !item.systemManaged && item.scheduleType !== "ONE_TIME"));
   };
   const [salaryHistory, setSalaryHistory] = useState<SalaryStructure[]>([]);
   const salarySetupEnabled = true;
@@ -599,21 +563,15 @@ export default function EmployeeFormPage() {
     Record<number, string>
   >({});
 
-  const [employeeContracts, setEmployeeContracts] = useState<
-    EmployeeContract[]
-  >([]);
+  const [employeeContracts, setEmployeeContracts] = useState<EmployeeContract[]>([]);
   const [contractSetupEnabled, setContractSetupEnabled] = useState(!editing);
-  const [editingContractId, setEditingContractId] = useState<number | null>(
-    null,
-  );
+  const [editingContractId, setEditingContractId] = useState<number | null>(null);
   const [contractType, setContractType] = useState("PERMANENT");
-  const [contractWageType, setContractWageType] = useState<
-    "MONTHLY" | "DAILY" | "HOURLY"
-  >("MONTHLY");
-  const [contractDailyCalculationMethod, setContractDailyCalculationMethod] =
-    useState<"WORKING_DAYS" | "CALENDAR_DAYS" | "FIXED_30">("WORKING_DAYS");
-  const [contractWorkingDaysPerMonth, setContractWorkingDaysPerMonth] =
-    useState("26");
+  const [contractWageType, setContractWageType] = useState<"MONTHLY" | "DAILY" | "HOURLY">("MONTHLY");
+  const [contractDailyCalculationMethod, setContractDailyCalculationMethod] = useState<
+    "WORKING_DAYS" | "CALENDAR_DAYS" | "FIXED_30"
+  >("WORKING_DAYS");
+  const [contractWorkingDaysPerMonth, setContractWorkingDaysPerMonth] = useState("26");
   const [contractHoursPerDay, setContractHoursPerDay] = useState("8");
   const [contractStartDate, setContractStartDate] = useState(todayValue());
   const [contractEndDate, setContractEndDate] = useState("");
@@ -629,8 +587,7 @@ export default function EmployeeFormPage() {
   >([]);
 
   const [customDocumentName, setCustomDocumentName] = useState("");
-  const [customDocumentCategory, setCustomDocumentCategory] =
-    useState("MARKSHEET");
+  const [customDocumentCategory, setCustomDocumentCategory] = useState("MARKSHEET");
   const [pendingDocuments, setPendingDocuments] = useState<PendingDocument[]>([
     emptyDocument(),
   ]);
@@ -691,9 +648,8 @@ export default function EmployeeFormPage() {
 
           payrollContractMode ? Promise.resolve([]) : shiftService.list(),
 
-          payrollContractMode
-            ? Promise.resolve([])
-            : employeeService.managers(),
+          payrollContractMode ? Promise.resolve([]) : employeeService.managers(),
+
 
           payrollContractMode ? Promise.resolve([]) : documentService.types(),
         ]);
@@ -709,6 +665,7 @@ export default function EmployeeFormPage() {
         setShifts(shiftList);
 
         setManagers(managerList);
+
 
         setDocumentTypes(typeList);
 
@@ -740,12 +697,8 @@ export default function EmployeeFormPage() {
               existingStatutory,
               editableStatutory,
             ] = await Promise.all([
-              payrollContractMode
-                ? Promise.resolve([])
-                : bankAccountService.forEmployee(employeeId),
-              payrollContractMode
-                ? Promise.resolve([])
-                : documentService.forEmployee(employeeId),
+              payrollContractMode ? Promise.resolve([]) : bankAccountService.forEmployee(employeeId),
+              payrollContractMode ? Promise.resolve([]) : documentService.forEmployee(employeeId),
               statutoryService.forEmployee(employeeId),
               canEditStatutorySensitive && !payrollContractMode
                 ? statutoryService.forEmployeeEdit(employeeId, todayValue())
@@ -794,8 +747,10 @@ export default function EmployeeFormPage() {
                 esiApplicable: source.esiApplicable,
                 esiIpNumber: editableStatutory?.esiIpNumber ?? "",
                 esiJoiningDate: source.esiJoiningDate ?? "",
-                professionalTaxApplicable: source.professionalTaxApplicable,
-                professionalTaxStateCode: source.professionalTaxStateCode ?? "",
+                professionalTaxApplicable:
+                  source.professionalTaxApplicable,
+                professionalTaxStateCode:
+                  source.professionalTaxStateCode ?? "",
                 kycStatus: source.kycStatus ?? "PENDING",
                 effectiveFrom: source.effectiveFrom || todayValue(),
               });
@@ -820,13 +775,7 @@ export default function EmployeeFormPage() {
     return () => {
       active = false;
     };
-  }, [
-    id,
-    canManageSensitive,
-    canEditStatutorySensitive,
-    user?.role,
-    payrollContractMode,
-  ]);
+  }, [id, canManageSensitive, canEditStatutorySensitive, user?.role, payrollContractMode]);
 
   useEffect(() => {
     if (!canManageSensitive || payrollContractMode) return;
@@ -841,25 +790,19 @@ export default function EmployeeFormPage() {
         setTaxConfiguration(config);
 
         if (id) {
-          const profile = await taxService.employeeProfile(
-            Number(id),
-            config.taxYear,
-          );
+          const profile = await taxService.employeeProfile(Number(id), config.taxYear);
           if (!active) return;
 
           setEmployeeTaxProfile(profile);
           setSelectedTaxRegimeId(profile.regimeId);
-          setPreviousEmployerIncome(
-            String(profile.previousEmployerIncome ?? 0),
-          );
+          setPreviousEmployerIncome(String(profile.previousEmployerIncome ?? 0));
           setPreviousEmployerTds(String(profile.previousEmployerTds ?? 0));
           setOtherTaxableIncome(String(profile.otherIncome ?? 0));
         } else {
           const defaultRegime =
             config.regimes.find(
               (regime) =>
-                regime.defaultRegime &&
-                regime.status.toUpperCase() === "ACTIVE",
+                regime.defaultRegime && regime.status.toUpperCase() === "ACTIVE",
             ) ??
             config.regimes.find(
               (regime) => regime.status.toUpperCase() === "ACTIVE",
@@ -880,12 +823,16 @@ export default function EmployeeFormPage() {
     return () => {
       active = false;
     };
-  }, [id, canManageSensitive, payrollContractMode, requestedContractId]);
+  }, [
+    id,
+    canManageSensitive,
+    payrollContractMode,
+    requestedContractId,
+  ]);
 
   useEffect(() => {
     // Personal/Work tabs must not fail because sensitive payroll setup is unavailable.
-    if (!canManageSensitive || (activeTab !== "SALARY" && !payrollContractMode))
-      return;
+    if (!canManageSensitive || (activeTab !== "SALARY" && !payrollContractMode)) return;
     let active = true;
     const loadSalarySetup = async () => {
       try {
@@ -930,30 +877,48 @@ export default function EmployeeFormPage() {
            */
           const selectedContract =
             payrollContractMode && requestedContractId
-              ? (contracts.find(
-                  (contract) => contract.id === requestedContractId,
-                ) ?? null)
+              ? contracts.find(
+                  (contract) =>
+                    contract.id === requestedContractId,
+                ) ?? null
               : null;
 
           if (selectedContract) {
             setEditingContractId(selectedContract.id);
-            setContractType(selectedContract.contractType || "PERMANENT");
+            setContractType(
+              selectedContract.contractType || "PERMANENT",
+            );
             setContractWageType(
               (selectedContract.wageType || "MONTHLY") as
-                "MONTHLY" | "DAILY" | "HOURLY",
+                | "MONTHLY"
+                | "DAILY"
+                | "HOURLY",
             );
             setContractDailyCalculationMethod(
-              (selectedContract.dailyCalculationMethod || "WORKING_DAYS") as
-                "WORKING_DAYS" | "CALENDAR_DAYS" | "FIXED_30",
+              (selectedContract.dailyCalculationMethod ||
+                "WORKING_DAYS") as
+                | "WORKING_DAYS"
+                | "CALENDAR_DAYS"
+                | "FIXED_30",
             );
             setContractWorkingDaysPerMonth(
-              String(selectedContract.workingDaysPerMonth ?? 26),
+              String(
+                selectedContract.workingDaysPerMonth ?? 26,
+              ),
             );
-            setContractHoursPerDay(String(selectedContract.hoursPerDay ?? 8));
+            setContractHoursPerDay(
+              String(selectedContract.hoursPerDay ?? 8),
+            );
             setContractStartDate(selectedContract.startDate);
-            setContractEndDate(selectedContract.endDate ?? "");
-            setContractStatus(selectedContract.status || "ACTIVE");
-            setContractNotes(selectedContract.notes ?? "");
+            setContractEndDate(
+              selectedContract.endDate ?? "",
+            );
+            setContractStatus(
+              selectedContract.status || "ACTIVE",
+            );
+            setContractNotes(
+              selectedContract.notes ?? "",
+            );
             setContractSetupEnabled(true);
           }
 
@@ -964,29 +929,37 @@ export default function EmployeeFormPage() {
             history.find(
               (row) =>
                 row.effectiveFrom <= salaryReferenceDate &&
-                (!row.effectiveTo || row.effectiveTo >= salaryReferenceDate),
+                (!row.effectiveTo ||
+                  row.effectiveTo >= salaryReferenceDate),
             ) ?? history[0];
 
           if (current) {
             setSalaryBasic(String(current.basicSalary));
             setSalaryEffectiveFrom(current.effectiveFrom);
             setSalaryCurrency(current.currency || "INR");
-            setSalaryPayFrequency(current.payFrequency || "MONTHLY");
+            setSalaryPayFrequency(
+              current.payFrequency || "MONTHLY",
+            );
 
             const values: Record<number, string> = {};
 
             current.items.forEach((item) => {
               const component = usableComponents.find(
-                (candidate) => candidate.id === item.componentId,
+                (candidate) =>
+                  candidate.id === item.componentId,
               );
 
-              if (component?.calculationType === "CONDITIONAL") {
+              if (
+                component?.calculationType === "CONDITIONAL"
+              ) {
                 if (component.defaultPercentage != null) {
                   values[item.componentId] = String(
                     component.defaultPercentage,
                   );
                 } else if (component.fixedAmount != null) {
-                  values[item.componentId] = String(component.fixedAmount);
+                  values[item.componentId] = String(
+                    component.fixedAmount,
+                  );
                 } else {
                   values[item.componentId] =
                     item.percentage != null
@@ -1010,7 +983,9 @@ export default function EmployeeFormPage() {
              * create the missing historical salary revision directly.
              */
             if (selectedContract) {
-              setSalaryEffectiveFrom(selectedContract.startDate);
+              setSalaryEffectiveFrom(
+                selectedContract.startDate,
+              );
             }
 
             setSalaryDirty(true);
@@ -1049,21 +1024,24 @@ export default function EmployeeFormPage() {
       salaryHistory.find(
         (row) =>
           row.effectiveFrom <= referenceDate &&
-          (!row.effectiveTo || row.effectiveTo >= referenceDate),
+          (!row.effectiveTo ||
+            row.effectiveTo >= referenceDate),
       ) ??
       salaryHistory[0] ??
       null
     );
-  }, [salaryHistory, payrollContractMode, contractStartDate]);
+  }, [
+    salaryHistory,
+    payrollContractMode,
+    contractStartDate,
+  ]);
 
   const applicableSalaryComponents = useMemo(() => {
     const employeeId = id ? Number(id) : null;
     const departmentId = form.employment.departmentId;
     const designationId = form.employment.designationId;
-    const workLocation =
-      form.employment.workLocation?.trim().toLowerCase() ?? "";
-    const employmentType =
-      form.employment.employmentType?.trim().toLowerCase() ?? "";
+    const workLocation = form.employment.workLocation?.trim().toLowerCase() ?? "";
+    const employmentType = form.employment.employmentType?.trim().toLowerCase() ?? "";
 
     const matchesScope = (scope: SalaryComponent["scopes"][number]) => {
       const value = String(scope.scopeValue ?? "").trim();
@@ -1077,9 +1055,7 @@ export default function EmployeeFormPage() {
         case "LOCATION":
           return Boolean(workLocation) && value.toLowerCase() === workLocation;
         case "EMPLOYMENT_TYPE":
-          return (
-            Boolean(employmentType) && value.toLowerCase() === employmentType
-          );
+          return Boolean(employmentType) && value.toLowerCase() === employmentType;
         default:
           return false;
       }
@@ -1313,7 +1289,9 @@ export default function EmployeeFormPage() {
         epsBase = Math.min(epsBase, Number(epsRule.wageCeiling));
       }
 
-      const epsRate = Number(epsRule.employerRate ?? epsRule.employeeRate ?? 0);
+      const epsRate = Number(
+        epsRule.employerRate ?? epsRule.employeeRate ?? 0,
+      );
       employerEps = Math.min(employerPfTotal, (epsBase * epsRate) / 100);
       employerEpf = Math.max(0, employerPfTotal - employerEps);
     }
@@ -1511,9 +1489,7 @@ export default function EmployeeFormPage() {
       throw new Error("Contract start date is required.");
     }
     if (contractEndDate && contractEndDate < contractStartDate) {
-      throw new Error(
-        "Contract end date cannot be before contract start date.",
-      );
+      throw new Error("Contract end date cannot be before contract start date.");
     }
 
     const payload: ContractPayload = {
@@ -1578,12 +1554,12 @@ export default function EmployeeFormPage() {
   const editContract = (contract: EmployeeContract) => {
     setEditingContractId(contract.id);
     setContractType(contract.contractType || "PERMANENT");
-    setContractWageType(
-      (contract.wageType || "MONTHLY") as "MONTHLY" | "DAILY" | "HOURLY",
-    );
+    setContractWageType((contract.wageType || "MONTHLY") as "MONTHLY" | "DAILY" | "HOURLY");
     setContractDailyCalculationMethod(
       (contract.dailyCalculationMethod || "WORKING_DAYS") as
-        "WORKING_DAYS" | "CALENDAR_DAYS" | "FIXED_30",
+        | "WORKING_DAYS"
+        | "CALENDAR_DAYS"
+        | "FIXED_30",
     );
     setContractWorkingDaysPerMonth(String(contract.workingDaysPerMonth ?? 26));
     setContractHoursPerDay(String(contract.hoursPerDay ?? 8));
@@ -1723,21 +1699,11 @@ export default function EmployeeFormPage() {
     pendingBankAccounts,
     pendingDocuments: pendingDocuments.map(({ file, ...rest }) => rest),
     selectedTaxRegimeId,
-    previousEmployerIncome,
-    previousEmployerTds,
-    otherTaxableIncome,
-    salaryBasic,
-    salaryEffectiveFrom,
-    salaryCurrency,
-    salaryPayFrequency,
-    salaryComponentValues,
-    contractType,
-    contractWageType,
-    contractWorkingDaysPerMonth,
-    contractHoursPerDay,
-    contractStartDate,
-    contractEndDate,
-    contractNotes,
+    previousEmployerIncome, previousEmployerTds, otherTaxableIncome,
+    salaryBasic, salaryEffectiveFrom, salaryCurrency, salaryPayFrequency,
+    salaryComponentValues, contractType, contractWageType,
+    contractWorkingDaysPerMonth, contractHoursPerDay,
+    contractStartDate, contractEndDate, contractNotes,
   });
 
   const restoreDraft = (draft: EmployeeDraft) => {
@@ -1760,70 +1726,44 @@ export default function EmployeeFormPage() {
       );
     }
     // Uploaded bytes cannot be serialized into a JSON draft.
-    if (p.selectedTaxRegimeId !== undefined)
-      setSelectedTaxRegimeId(p.selectedTaxRegimeId);
-    if (p.previousEmployerIncome !== undefined)
-      setPreviousEmployerIncome(p.previousEmployerIncome);
-    if (p.previousEmployerTds !== undefined)
-      setPreviousEmployerTds(p.previousEmployerTds);
-    if (p.otherTaxableIncome !== undefined)
-      setOtherTaxableIncome(p.otherTaxableIncome);
+    if (p.selectedTaxRegimeId !== undefined) setSelectedTaxRegimeId(p.selectedTaxRegimeId);
+    if (p.previousEmployerIncome !== undefined) setPreviousEmployerIncome(p.previousEmployerIncome);
+    if (p.previousEmployerTds !== undefined) setPreviousEmployerTds(p.previousEmployerTds);
+    if (p.otherTaxableIncome !== undefined) setOtherTaxableIncome(p.otherTaxableIncome);
     if (p.salaryBasic !== undefined) setSalaryBasic(p.salaryBasic);
-    if (p.salaryEffectiveFrom !== undefined)
-      setSalaryEffectiveFrom(p.salaryEffectiveFrom);
+    if (p.salaryEffectiveFrom !== undefined) setSalaryEffectiveFrom(p.salaryEffectiveFrom);
     if (p.salaryCurrency !== undefined) setSalaryCurrency(p.salaryCurrency);
-    if (p.salaryPayFrequency !== undefined)
-      setSalaryPayFrequency(p.salaryPayFrequency);
-    if (p.salaryComponentValues !== undefined)
-      setSalaryComponentValues(p.salaryComponentValues);
+    if (p.salaryPayFrequency !== undefined) setSalaryPayFrequency(p.salaryPayFrequency);
+    if (p.salaryComponentValues !== undefined) setSalaryComponentValues(p.salaryComponentValues);
     if (p.contractType !== undefined) setContractType(p.contractType);
-    if (p.contractWageType !== undefined)
-      setContractWageType(p.contractWageType);
-    if (p.contractWorkingDaysPerMonth !== undefined)
-      setContractWorkingDaysPerMonth(p.contractWorkingDaysPerMonth);
-    if (p.contractHoursPerDay !== undefined)
-      setContractHoursPerDay(p.contractHoursPerDay);
-    if (p.contractStartDate !== undefined)
-      setContractStartDate(p.contractStartDate);
+    if (p.contractWageType !== undefined) setContractWageType(p.contractWageType);
+    if (p.contractWorkingDaysPerMonth !== undefined) setContractWorkingDaysPerMonth(p.contractWorkingDaysPerMonth);
+    if (p.contractHoursPerDay !== undefined) setContractHoursPerDay(p.contractHoursPerDay);
+    if (p.contractStartDate !== undefined) setContractStartDate(p.contractStartDate);
     if (p.contractEndDate !== undefined) setContractEndDate(p.contractEndDate);
     if (p.contractNotes !== undefined) setContractNotes(p.contractNotes);
     setCompletedDraftTabs(draft.completedSections);
     // When the last saved section is complete, resume at the next unfinished one.
     // If it was saved as partial, reopen that same section.
     const completed = new Set(draft.completedSections);
-    const savedIndex = employeeFormTabs.findIndex(
-      (tab) => tab.value === draft.section,
-    );
+    const savedIndex = employeeFormTabs.findIndex((tab) => tab.value === draft.section);
     const resumeOrder = [
       ...employeeFormTabs.slice(savedIndex + 1),
       ...employeeFormTabs.slice(0, savedIndex + 1),
     ];
     const resumeTab = completed.has(draft.section)
-      ? (resumeOrder.find((tab) => !completed.has(tab.value))?.value ??
-        draft.section)
+      ? resumeOrder.find((tab) => !completed.has(tab.value))?.value ?? draft.section
       : draft.section;
     setActiveTab(resumeTab);
     setDraftId(draft.id);
-    setDraftMessage(
-      `Draft restored. ${draft.completedSections.length} of 8 sections completed.`,
-    );
+    setDraftMessage(`Draft restored. ${draft.completedSections.length} of 8 sections completed.`);
   };
 
   useEffect(() => {
-    if (
-      editing ||
-      payrollContractMode ||
-      !user ||
-      (!["ADMIN", "HR"].includes(user.role) &&
-        !(accountScope?.platformAdmin && selectedCompany))
-    )
-      return;
+    if (editing || payrollContractMode || !user ||
+        (!(["ADMIN", "HR"].includes(user.role)) && !(accountScope?.platformAdmin && selectedCompany))) return;
     const requested = searchParams.get("draft");
-    if (requested)
-      employeeDraftService
-        .get(requested)
-        .then(restoreDraft)
-        .catch((e) => setError(apiErrorMessage(e)));
+    if (requested) employeeDraftService.get(requested).then(restoreDraft).catch(e => setError(apiErrorMessage(e)));
     // Restore once when entering this screen, never on form edits.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, payrollContractMode]);
@@ -1832,9 +1772,7 @@ export default function EmployeeFormPage() {
   // Documents. Validate them from React state rather than asking Chrome to
   // focus an invisible input. Missing emails are required for registration,
   // but optional during editing if the existing record is incomplete.
-  const contactValidationError = (
-    requireRegistrationEmails: boolean,
-  ): string | null => {
+  const contactValidationError = (requireRegistrationEmails: boolean): string | null => {
     const official = (form.officialEmail ?? "").trim();
     const personal = (form.personalEmail ?? "").trim();
 
@@ -1851,8 +1789,7 @@ export default function EmployeeFormPage() {
       return "Enter a valid personal email in Contact Info.";
     }
     const invalidEmergency = form.emergencyContacts.some(
-      (contact) =>
-        Boolean(contact.email?.trim()) &&
+      (contact) => Boolean(contact.email?.trim()) &&
         !isValidEmailAddress(contact.email!.trim()),
     );
     if (invalidEmergency) {
@@ -1861,19 +1798,10 @@ export default function EmployeeFormPage() {
     return null;
   };
 
-  const saveEmployeeDraft = async (
-    complete: boolean,
-    goNext: boolean,
-    exitAfterSave = false,
-  ) => {
+  const saveEmployeeDraft = async (complete: boolean, goNext: boolean, exitAfterSave = false) => {
     if (editing || payrollContractMode) return;
-    if (
-      complete &&
-      activeTab === "PERSONAL" &&
-      !["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].includes(
-        form.bloodGroup || "",
-      )
-    ) {
+    if (complete && activeTab === "PERSONAL" &&
+        !["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].includes(form.bloodGroup || "")) {
       setError("Blood group is mandatory to complete Personal Information.");
       return;
     }
@@ -1885,58 +1813,34 @@ export default function EmployeeFormPage() {
         return;
       }
     }
-    if (complete && activeTab === "PERSONAL" && !(await validateEmployeeCode()))
-      return;
-    setDraftBusy(true);
-    setError("");
-    setDraftMessage("");
+    if (complete && activeTab === "PERSONAL" && !(await validateEmployeeCode())) return;
+    setDraftBusy(true); setError(""); setDraftMessage("");
     try {
       const currentId = draftId ?? (await employeeDraftService.create()).id;
-      const saved = await employeeDraftService.save(
-        currentId,
-        activeTab,
-        snapshotDraft(),
-        complete,
-      );
+      const saved = await employeeDraftService.save(currentId, activeTab, snapshotDraft(), complete);
       setDraftId(currentId);
       setCompletedDraftTabs(saved.completedSections);
-      setDraftMessage(
-        complete ? "Section saved successfully." : "Draft saved successfully.",
-      );
+      setDraftMessage(complete ? "Section saved successfully." : "Draft saved successfully.");
       if (exitAfterSave) {
         navigate("/employees");
         return;
       }
       if (goNext) {
-        const i = employeeFormTabs.findIndex((tab) => tab.value === activeTab);
-        if (i < employeeFormTabs.length - 1)
-          setActiveTab(employeeFormTabs[i + 1].value);
+        const i = employeeFormTabs.findIndex(tab => tab.value === activeTab);
+        if (i < employeeFormTabs.length - 1) setActiveTab(employeeFormTabs[i + 1].value);
       }
-    } catch (e) {
-      setError(apiErrorMessage(e));
-    } finally {
-      setDraftBusy(false);
-    }
+    } catch (e) { setError(apiErrorMessage(e)); }
+    finally { setDraftBusy(false); }
   };
 
   // Populate only for a new employee, never overwrite a restored draft or manual ID.
   useEffect(() => {
     if (editing || payrollContractMode || searchParams.get("draft")) return;
     let active = true;
-    employeeCodeService
-      .next()
-      .then((code) => {
-        if (active)
-          setForm((f) =>
-            f.employeeCode.trim() ? f : { ...f, employeeCode: code },
-          );
-      })
-      .catch(() => {
-        if (active) setEmployeeCodeMessage("Unable to suggest an employee ID.");
-      });
-    return () => {
-      active = false;
-    };
+    employeeCodeService.next().then((code) => {
+      if (active) setForm((f) => f.employeeCode.trim() ? f : { ...f, employeeCode: code });
+    }).catch(() => { if (active) setEmployeeCodeMessage("Unable to suggest an employee ID."); });
+    return () => { active = false; };
   }, [editing, payrollContractMode, searchParams]);
 
   const validateEmployeeCode = async (): Promise<boolean> => {
@@ -1951,10 +1855,7 @@ export default function EmployeeFormPage() {
         return false;
       }
       return true;
-    } catch (e) {
-      setError(apiErrorMessage(e));
-      return false;
-    }
+    } catch (e) { setError(apiErrorMessage(e)); return false; }
   };
 
   // Automatically check availability 450 ms after typing stops.
@@ -1974,20 +1875,14 @@ export default function EmployeeFormPage() {
     setEmployeeCodeMessage("Checking availability...");
     const timer = window.setTimeout(async () => {
       try {
-        const available = await employeeCodeService.available(
-          code,
-          draftId ?? undefined,
-        );
+        const available = await employeeCodeService.available(code, draftId ?? undefined);
         if (!cancelled) {
           setEmployeeCodeMessage(
-            available
-              ? "Employee ID is available"
-              : "Employee ID already exists",
+            available ? "Employee ID is available" : "Employee ID already exists",
           );
         }
       } catch {
-        if (!cancelled)
-          setEmployeeCodeMessage("Unable to check availability. Try again.");
+        if (!cancelled) setEmployeeCodeMessage("Unable to check availability. Try again.");
       }
     }, 450);
     return () => {
@@ -2151,17 +2046,10 @@ export default function EmployeeFormPage() {
 
   const addCustomDocument = () => {
     const name = customDocumentName.trim();
-    const type = documentTypes.find(
-      (t) => t.code === "OTHER" && t.status === "ACTIVE",
-    );
+    const type = documentTypes.find((t) => t.code === "OTHER" && t.status === "ACTIVE");
     if (!name || !type) return;
     const fullName = `${customDocumentCategory === "MARKSHEET" ? "Marksheet" : "Document"}: ${name}`;
-    if (
-      pendingDocuments.some(
-        (row) => row.documentName.toLowerCase() === fullName.toLowerCase(),
-      )
-    )
-      return;
+    if (pendingDocuments.some((row) => row.documentName.toLowerCase() === fullName.toLowerCase())) return;
     setPendingDocuments((rows) => [...rows, emptyDocument(fullName, type.id)]);
     setCustomDocumentName("");
   };
@@ -2209,12 +2097,7 @@ export default function EmployeeFormPage() {
       if (document.file && !document.documentTypeId) {
         return "A selected file requires a valid document type.";
       }
-      if (
-        document.file &&
-        (!DOCUMENT_EXTENSIONS.test(document.file.name) ||
-          document.file.size < 1 ||
-          document.file.size > DOCUMENT_MAX_BYTES)
-      ) {
+      if (document.file && (!DOCUMENT_EXTENSIONS.test(document.file.name) || document.file.size < 1 || document.file.size > DOCUMENT_MAX_BYTES)) {
         return "Documents must be JPG, JPEG, PNG, PDF, DOC or DOCX and at most 1 MB.";
       }
     }
@@ -2307,10 +2190,7 @@ export default function EmployeeFormPage() {
     if (taxConfiguration && selectedTaxRegimeId) {
       const profile =
         employeeTaxProfile ??
-        (await taxService.employeeProfile(
-          employeeId,
-          taxConfiguration.taxYear,
-        ));
+        (await taxService.employeeProfile(employeeId, taxConfiguration.taxYear));
 
       const savedTaxProfile = await taxService.saveEmployeeProfile(
         employeeId,
@@ -2318,10 +2198,7 @@ export default function EmployeeFormPage() {
           regimeId: selectedTaxRegimeId,
           pan: null,
           residentialStatus: profile.residentialStatus || "RESIDENT",
-          previousEmployerIncome: Math.max(
-            0,
-            Number(previousEmployerIncome || 0),
-          ),
+          previousEmployerIncome: Math.max(0, Number(previousEmployerIncome || 0)),
           previousEmployerTds: Math.max(0, Number(previousEmployerTds || 0)),
           otherIncome: Math.max(0, Number(otherTaxableIncome || 0)),
           taxCalculationMode: profile.taxCalculationMode || "AUTO",
@@ -2443,12 +2320,7 @@ export default function EmployeeFormPage() {
     event.preventDefault();
 
     setError("");
-    if (
-      !payrollContractMode &&
-      !["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].includes(
-        form.bloodGroup || "",
-      )
-    ) {
+    if (!payrollContractMode && !["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].includes(form.bloodGroup || "")) {
       setError("Blood group is mandatory.");
       setActiveTab("PERSONAL");
       return;
@@ -2465,7 +2337,8 @@ export default function EmployeeFormPage() {
     }
 
     if (!payrollContractMode) {
-      const supplementalError = validateSupplementalData();
+      const supplementalError =
+        validateSupplementalData();
 
       if (supplementalError) {
         setError(supplementalError);
@@ -2492,15 +2365,10 @@ export default function EmployeeFormPage() {
       const sectionTab = invalidControl.closest<HTMLElement>(
         "[data-employee-tab]",
       )?.dataset.employeeTab;
-      const tab = employeeFormTabs.find(
-        (item) => item.value === sectionTab,
-      )?.value;
+      const tab = employeeFormTabs.find((item) => item.value === sectionTab)?.value;
       setActiveTab(tab ?? activeTab);
-      const label =
-        invalidControl
-          .closest("label")
-          ?.querySelector(".label")
-          ?.textContent?.trim() ?? "a form field";
+      const label = invalidControl.closest("label")?.querySelector(".label")?.textContent?.trim()
+        ?? "a form field";
       setError(`Correct ${label}: ${invalidControl.validationMessage}`);
       requestAnimationFrame(() => {
         invalidControl.focus({ preventScroll: true });
@@ -2523,12 +2391,20 @@ export default function EmployeeFormPage() {
        * save only Salary & Contract. Never modify personal/work/bank/
        * statutory/document fields from this workflow.
        */
-      if (payrollContractMode && editing && id) {
+      if (
+        payrollContractMode &&
+        editing &&
+        id
+      ) {
         const employeeId = Number(id);
 
-        const savedSalary = await saveSalarySetup(employeeId);
+        const savedSalary =
+          await saveSalarySetup(employeeId);
 
-        await saveContractSetup(employeeId, savedSalary);
+        await saveContractSetup(
+          employeeId,
+          savedSalary,
+        );
 
         navigate(returnTo, {
           replace: true,
@@ -2572,11 +2448,15 @@ export default function EmployeeFormPage() {
              */
             employmentStatus: undefined,
 
-            role: canManageSensitive ? form.role : undefined,
+            role:
+              canManageSensitive
+                ? form.role
+                : undefined,
 
-            managedDepartmentIds: canManageSensitive
-              ? form.managedDepartmentIds
-              : undefined,
+            managedDepartmentIds:
+              canManageSensitive
+                ? form.managedDepartmentIds
+                : undefined,
 
             additionalDepartmentIds: form.additionalDepartmentIds ?? [],
 
@@ -2640,8 +2520,7 @@ export default function EmployeeFormPage() {
        * Show the one-time password once on the success screen.
        * The backend also attempts delivery to personal email.
        */
-      if (draftId)
-        await employeeDraftService.remove(draftId).catch(() => undefined);
+      if (draftId) await employeeDraftService.remove(draftId).catch(() => undefined);
       setCreatedTemporaryPassword(createResponse.temporaryPassword);
 
       setCreated(true);
@@ -2765,9 +2644,8 @@ export default function EmployeeFormPage() {
                 text-emerald-800
               "
             >
-              Login credentials are sent to the official/login email and also to
-              the personal email when it is available and different. Personal
-              email:
+              Login credentials are sent to the official/login email and also to the
+              personal email when it is available and different. Personal email:
               <strong
                 className="
                   ml-1
@@ -2799,8 +2677,8 @@ export default function EmployeeFormPage() {
 
               <p className="mt-2 text-xs leading-5 text-violet-700 dark:text-violet-300">
                 Copy this now. It is shown only on this success screen. The same
-                credentials are also sent to the official/login email and the
-                distinct personal email when SMTP is enabled.
+                credentials are also sent to the official/login email and the distinct
+                personal email when SMTP is enabled.
               </p>
             </div>
 
@@ -2867,7 +2745,9 @@ export default function EmployeeFormPage() {
               : "Create the employee and complete the required payroll details."
         }
         actions={
-          !payrollContractMode && editing && user?.role === "ADMIN" ? (
+          !payrollContractMode &&
+          editing &&
+          user?.role === "ADMIN" ? (
             <button
               type="button"
               className="btn-secondary text-rose-600"
@@ -2884,18 +2764,15 @@ export default function EmployeeFormPage() {
 
       {payrollContractMode && (
         <div className="mt-5 rounded-2xl border border-violet-200 bg-violet-50 px-5 py-4 text-sm text-violet-900 dark:border-violet-900 dark:bg-violet-950/30 dark:text-violet-200">
-          <strong>Payroll contract editor.</strong> Personal, work, bank,
-          statutory, previous-income and document sections are intentionally
-          hidden. Historical effective dates are allowed here so old payroll
-          periods can be repaired and recalculated.
+          <strong>Payroll contract editor.</strong>{" "}
+          Personal, work, bank, statutory, previous-income and document
+          sections are intentionally hidden. Historical effective dates are
+          allowed here so old payroll periods can be repaired and recalculated.
         </div>
       )}
 
       {!editing && !payrollContractMode && draftMessage && (
-        <div
-          role="status"
-          className="mt-4 text-sm text-emerald-700 dark:text-emerald-300"
-        >
+        <div role="status" className="mt-4 text-sm text-emerald-700 dark:text-emerald-300">
           {draftMessage}
         </div>
       )}
@@ -2920,11 +2797,7 @@ export default function EmployeeFormPage() {
                   >
                     <span className="inline-flex items-center gap-1.5">
                       {!editing && completedDraftTabs.includes(tab.value) && (
-                        <CheckCircle2
-                          size={14}
-                          className="text-emerald-500"
-                          aria-label="Section completed"
-                        />
+                        <CheckCircle2 size={14} className="text-emerald-500" aria-label="Section completed" />
                       )}
                       {tab.label}
                     </span>
@@ -2936,19 +2809,20 @@ export default function EmployeeFormPage() {
         )}
 
         <div className="p-4 sm:p-6">
+
           {renderAllSections && (
             <div>
-              {/* Account / personal */}
-              <FormSection
-                number="1"
-                title="Personal information"
-                description="Employee identity and personal details"
-                icon={<UserRound size={19} />}
-                className={activeTab === "PERSONAL" ? "" : "hidden"}
-                tab="PERSONAL"
-              >
-                <div
-                  className="
+          {/* Account / personal */}
+          <FormSection
+            number="1"
+            title="Personal information"
+            description="Employee identity and personal details"
+            icon={<UserRound size={19} />}
+            className={activeTab === "PERSONAL" ? "" : "hidden"}
+            tab="PERSONAL"
+          >
+            <div
+              className="
                 grid
 
                 gap-4
@@ -2956,384 +2830,370 @@ export default function EmployeeFormPage() {
                 md:grid-cols-2
                 lg:grid-cols-3
               "
-                >
-                  <div>
-                    <TextField
-                      label="Employee code *"
-                      value={form.employeeCode}
-                      disabled={editing}
-                      onChange={(value) => {
-                        setField("employeeCode", value.toUpperCase());
-                      }}
-                    />
-                    {!editing && employeeCodeMessage && (
-                      <p
-                        role="status"
-                        aria-live="polite"
-                        className={`mt-1 text-xs ${
-                          employeeCodeMessage === "Employee ID is available"
-                            ? "text-green-600"
-                            : employeeCodeMessage ===
-                                  "Employee ID already exists" ||
-                                employeeCodeMessage.startsWith("Unable") ||
-                                employeeCodeMessage.startsWith("Use ")
-                              ? "text-red-600"
-                              : "text-slate-500"
-                        }`}
-                      >
-                        {employeeCodeMessage}
-                      </p>
-                    )}
-                  </div>
-
-                  <TextField
-                    label="First name *"
-                    value={form.firstName}
-                    onChange={(value) => setField("firstName", value)}
-                  />
-
-                  <TextField
-                    label="Middle name"
-                    value={form.middleName ?? ""}
-                    onChange={(value) => setField("middleName", value)}
-                  />
-
-                  <TextField
-                    label="Last name *"
-                    value={form.lastName}
-                    onChange={(value) => setField("lastName", value)}
-                  />
-
-                  <TextField
-                    label="Date of birth"
-                    type="date"
-                    value={form.dateOfBirth ?? ""}
-                    onChange={(value) => setField("dateOfBirth", value)}
-                  />
-
-                  <SelectField
-                    label="Gender"
-                    value={form.gender ?? ""}
-                    onChange={(value) => setField("gender", value)}
-                    options={[
-                      {
-                        value: "",
-                        label: "Select",
-                      },
-                      {
-                        value: "MALE",
-                        label: "Male",
-                      },
-                      {
-                        value: "FEMALE",
-                        label: "Female",
-                      },
-                      {
-                        value: "OTHER",
-                        label: "Other",
-                      },
-                    ]}
-                  />
-
-                  <SelectField
-                    label="Marital status"
-                    value={form.maritalStatus ?? ""}
-                    onChange={(value) => setField("maritalStatus", value)}
-                    options={[
-                      {
-                        value: "",
-                        label: "Select",
-                      },
-                      {
-                        value: "SINGLE",
-                        label: "Single",
-                      },
-                      {
-                        value: "MARRIED",
-                        label: "Married",
-                      },
-                      {
-                        value: "DIVORCED",
-                        label: "Divorced",
-                      },
-                      {
-                        value: "WIDOWED",
-                        label: "Widowed",
-                      },
-                    ]}
-                  />
-
-                  <SelectField
-                    label="Blood group *"
-                    value={form.bloodGroup ?? ""}
-                    onChange={(value) => setField("bloodGroup", value)}
-                    options={[
-                      { value: "", label: "Select blood group" },
-                      ...["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(
-                        (value) => ({ value, label: value }),
-                      ),
-                    ]}
-                  />
-
-                  <TextField
-                    label="Nationality"
-                    value={form.nationality ?? ""}
-                    onChange={(value) => setField("nationality", value)}
-                  />
-                </div>
-              </FormSection>
-
-              {/* Contact information — one tab = one section */}
-              <FormSection
-                number="2"
-                title="Contact information"
-                description="Official and personal contact details, addresses and emergency contacts"
-                icon={<UserRound size={19} />}
-                className={activeTab === "CONTACT" ? "" : "hidden"}
-                tab="CONTACT"
-                action={
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={addEmergencyContact}
+            >
+              <div>
+                <TextField
+                  label="Employee code *"
+                  value={form.employeeCode}
+                  disabled={editing}
+                  onChange={(value) => {
+                    setField("employeeCode", value.toUpperCase());
+                  }}
+                />
+                {!editing && employeeCodeMessage && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className={`mt-1 text-xs ${
+                      employeeCodeMessage === "Employee ID is available"
+                        ? "text-green-600"
+                        : employeeCodeMessage === "Employee ID already exists" || employeeCodeMessage.startsWith("Unable") || employeeCodeMessage.startsWith("Use ")
+                          ? "text-red-600"
+                          : "text-slate-500"
+                    }`}
                   >
-                    <Plus size={15} />
-                    Add emergency contact
-                  </button>
-                }
+                    {employeeCodeMessage}
+                  </p>
+                )}
+              </div>
+
+              <TextField
+                label="First name *"
+                value={form.firstName}
+                onChange={(value) => setField("firstName", value)}
+              />
+
+              <TextField
+                label="Middle name"
+                value={form.middleName ?? ""}
+                onChange={(value) => setField("middleName", value)}
+              />
+
+              <TextField
+                label="Last name *"
+                value={form.lastName}
+                onChange={(value) => setField("lastName", value)}
+              />
+
+              <TextField
+                label="Date of birth"
+                type="date"
+                value={form.dateOfBirth ?? ""}
+                onChange={(value) => setField("dateOfBirth", value)}
+              />
+
+              <SelectField
+                label="Gender"
+                value={form.gender ?? ""}
+                onChange={(value) => setField("gender", value)}
+                options={[
+                  {
+                    value: "",
+                    label: "Select",
+                  },
+                  {
+                    value: "MALE",
+                    label: "Male",
+                  },
+                  {
+                    value: "FEMALE",
+                    label: "Female",
+                  },
+                  {
+                    value: "OTHER",
+                    label: "Other",
+                  },
+                ]}
+              />
+
+              <SelectField
+                label="Marital status"
+                value={form.maritalStatus ?? ""}
+                onChange={(value) => setField("maritalStatus", value)}
+                options={[
+                  {
+                    value: "",
+                    label: "Select",
+                  },
+                  {
+                    value: "SINGLE",
+                    label: "Single",
+                  },
+                  {
+                    value: "MARRIED",
+                    label: "Married",
+                  },
+                  {
+                    value: "DIVORCED",
+                    label: "Divorced",
+                  },
+                  {
+                    value: "WIDOWED",
+                    label: "Widowed",
+                  },
+                ]}
+              />
+
+              <SelectField
+                label="Blood group *"
+                value={form.bloodGroup ?? ""}
+                onChange={(value) => setField("bloodGroup", value)}
+                options={[{ value: "", label: "Select blood group" }, ...["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map(value => ({ value, label: value }))]}
+              />
+
+              <TextField
+                label="Nationality"
+                value={form.nationality ?? ""}
+                onChange={(value) => setField("nationality", value)}
+              />
+            </div>
+          </FormSection>
+
+          {/* Contact information — one tab = one section */}
+          <FormSection
+            number="2"
+            title="Contact information"
+            description="Official and personal contact details, addresses and emergency contacts"
+            icon={<UserRound size={19} />}
+            className={activeTab === "CONTACT" ? "" : "hidden"}
+            tab="CONTACT"
+            action={
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={addEmergencyContact}
               >
-                <div className="space-y-8">
-                  {/* Contact details */}
+                <Plus size={15} />
+                Add emergency contact
+              </button>
+            }
+          >
+            <div className="space-y-8">
+              {/* Contact details */}
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  Contact details
+                </h3>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  Official and personal email and phone numbers.
+                </p>
+
+                <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  <TextField
+                    label="Official email *"
+                    type="email"
+                    value={form.officialEmail}
+                    onChange={(value) => setField("officialEmail", value)}
+                  />
+
+                  <TextField
+                    label="Personal email *"
+                    type="email"
+                    value={form.personalEmail ?? ""}
+                    onChange={(value) => setField("personalEmail", value)}
+                  />
+
+                  <TextField
+                    label="Phone"
+                    value={form.phone ?? ""}
+                    onChange={(value) => setField("phone", value)}
+                  />
+
+                  <TextField
+                    label="Alternate phone"
+                    value={form.alternatePhone ?? ""}
+                    onChange={(value) => setField("alternatePhone", value)}
+                  />
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200 pt-7 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  <div className="grid h-9 w-9 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
+                    <MapPin size={17} />
+                  </div>
                   <div>
                     <h3 className="text-base font-black text-slate-900 dark:text-white">
-                      Contact details
+                      Address information
                     </h3>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      Official and personal email and phone numbers.
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      Current and permanent address.
                     </p>
-
-                    <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                      <TextField
-                        label="Official email *"
-                        type="email"
-                        value={form.officialEmail}
-                        onChange={(value) => setField("officialEmail", value)}
-                      />
-
-                      <TextField
-                        label="Personal email *"
-                        type="email"
-                        value={form.personalEmail ?? ""}
-                        onChange={(value) => setField("personalEmail", value)}
-                      />
-
-                      <TextField
-                        label="Phone"
-                        value={form.phone ?? ""}
-                        onChange={(value) => setField("phone", value)}
-                      />
-
-                      <TextField
-                        label="Alternate phone"
-                        value={form.alternatePhone ?? ""}
-                        onChange={(value) => setField("alternatePhone", value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="border-t border-slate-200 pt-7 dark:border-slate-800">
-                    <div className="flex items-center gap-3">
-                      <div className="grid h-9 w-9 place-items-center rounded-xl bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
-                        <MapPin size={17} />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-black text-slate-900 dark:text-white">
-                          Address information
-                        </h3>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
-                          Current and permanent address.
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 grid gap-5 lg:grid-cols-2">
-                      {form.addresses.map((address, index) => (
-                        <div
-                          key={`${address.addressType}-${index}`}
-                          className="rounded-3xl border border-slate-200 bg-slate-50/60 p-5 dark:border-slate-700 dark:bg-slate-800/50"
-                        >
-                          <div className="mb-4 flex items-center justify-between">
-                            <div>
-                              <div className="font-bold text-slate-800 dark:text-white">
-                                {address.addressType} address
-                              </div>
-                              <div className="text-xs text-slate-500 dark:text-slate-400">
-                                {address.primary
-                                  ? "Primary contact address"
-                                  : "Secondary address"}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="sm:col-span-2">
-                              <TextField
-                                label="Address line 1"
-                                value={address.addressLine1 ?? ""}
-                                onChange={(value) =>
-                                  updateAddress(index, "addressLine1", value)
-                                }
-                              />
-                            </div>
-
-                            <div className="sm:col-span-2">
-                              <TextField
-                                label="Address line 2"
-                                value={address.addressLine2 ?? ""}
-                                onChange={(value) =>
-                                  updateAddress(index, "addressLine2", value)
-                                }
-                              />
-                            </div>
-
-                            <TextField
-                              label="City"
-                              value={address.city ?? ""}
-                              onChange={(value) =>
-                                updateAddress(index, "city", value)
-                              }
-                            />
-
-                            <TextField
-                              label="State"
-                              value={address.state ?? ""}
-                              onChange={(value) =>
-                                updateAddress(index, "state", value)
-                              }
-                            />
-
-                            <TextField
-                              label="Postal code"
-                              value={address.postalCode ?? ""}
-                              onChange={(value) =>
-                                updateAddress(index, "postalCode", value)
-                              }
-                            />
-
-                            <TextField
-                              label="Country"
-                              value={address.country ?? ""}
-                              onChange={(value) =>
-                                updateAddress(index, "country", value)
-                              }
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="border-t border-slate-200 pt-7 dark:border-slate-800">
-                    <h3 className="text-base font-black text-slate-900 dark:text-white">
-                      Emergency contacts
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      People HR can contact in an emergency.
-                    </p>
-
-                    <div className="mt-4 space-y-4">
-                      {form.emergencyContacts.map((contact, index) => (
-                        <div
-                          key={index}
-                          className="rounded-3xl border border-slate-200 bg-slate-50/60 p-5 dark:border-slate-700 dark:bg-slate-800/50"
-                        >
-                          <div className="mb-4 flex items-center justify-between gap-3">
-                            <b className="text-slate-800 dark:text-white">
-                              Contact {index + 1}
-                            </b>
-
-                            {form.emergencyContacts.length > 1 && (
-                              <button
-                                type="button"
-                                aria-label="Remove emergency contact"
-                                className="grid h-9 w-9 place-items-center rounded-xl bg-rose-50 text-rose-500 transition hover:bg-rose-100"
-                                onClick={() => removeEmergencyContact(index)}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            )}
-                          </div>
-
-                          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                            <TextField
-                              label="Name *"
-                              value={contact.name}
-                              onChange={(value) =>
-                                updateEmergencyContact(index, "name", value)
-                              }
-                            />
-
-                            <TextField
-                              label="Relationship"
-                              value={contact.relationship ?? ""}
-                              onChange={(value) =>
-                                updateEmergencyContact(
-                                  index,
-                                  "relationship",
-                                  value,
-                                )
-                              }
-                            />
-
-                            <TextField
-                              label="Phone *"
-                              value={contact.phone}
-                              onChange={(value) =>
-                                updateEmergencyContact(index, "phone", value)
-                              }
-                            />
-
-                            <TextField
-                              label="Alternate phone"
-                              value={contact.alternatePhone ?? ""}
-                              onChange={(value) =>
-                                updateEmergencyContact(
-                                  index,
-                                  "alternatePhone",
-                                  value,
-                                )
-                              }
-                            />
-
-                            <TextField
-                              label="Email"
-                              type="email"
-                              value={contact.email ?? ""}
-                              onChange={(value) =>
-                                updateEmergencyContact(index, "email", value)
-                              }
-                            />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                 </div>
-              </FormSection>
+
+                <div className="mt-4 grid gap-5 lg:grid-cols-2">
+                  {form.addresses.map((address, index) => (
+                    <div
+                      key={`${address.addressType}-${index}`}
+                      className="rounded-3xl border border-slate-200 bg-slate-50/60 p-5 dark:border-slate-700 dark:bg-slate-800/50"
+                    >
+                      <div className="mb-4 flex items-center justify-between">
+                        <div>
+                          <div className="font-bold text-slate-800 dark:text-white">
+                            {address.addressType} address
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            {address.primary
+                              ? "Primary contact address"
+                              : "Secondary address"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <div className="sm:col-span-2">
+                          <TextField
+                            label="Address line 1"
+                            value={address.addressLine1 ?? ""}
+                            onChange={(value) =>
+                              updateAddress(index, "addressLine1", value)
+                            }
+                          />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                          <TextField
+                            label="Address line 2"
+                            value={address.addressLine2 ?? ""}
+                            onChange={(value) =>
+                              updateAddress(index, "addressLine2", value)
+                            }
+                          />
+                        </div>
+
+                        <TextField
+                          label="City"
+                          value={address.city ?? ""}
+                          onChange={(value) =>
+                            updateAddress(index, "city", value)
+                          }
+                        />
+
+                        <TextField
+                          label="State"
+                          value={address.state ?? ""}
+                          onChange={(value) =>
+                            updateAddress(index, "state", value)
+                          }
+                        />
+
+                        <TextField
+                          label="Postal code"
+                          value={address.postalCode ?? ""}
+                          onChange={(value) =>
+                            updateAddress(index, "postalCode", value)
+                          }
+                        />
+
+                        <TextField
+                          label="Country"
+                          value={address.country ?? ""}
+                          onChange={(value) =>
+                            updateAddress(index, "country", value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200 pt-7 dark:border-slate-800">
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
+                  Emergency contacts
+                </h3>
+                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                  People HR can contact in an emergency.
+                </p>
+
+                <div className="mt-4 space-y-4">
+                  {form.emergencyContacts.map((contact, index) => (
+                    <div
+                      key={index}
+                      className="rounded-3xl border border-slate-200 bg-slate-50/60 p-5 dark:border-slate-700 dark:bg-slate-800/50"
+                    >
+                      <div className="mb-4 flex items-center justify-between gap-3">
+                        <b className="text-slate-800 dark:text-white">
+                          Contact {index + 1}
+                        </b>
+
+                        {form.emergencyContacts.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label="Remove emergency contact"
+                            className="grid h-9 w-9 place-items-center rounded-xl bg-rose-50 text-rose-500 transition hover:bg-rose-100"
+                            onClick={() => removeEmergencyContact(index)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        <TextField
+                          label="Name *"
+                          value={contact.name}
+                          onChange={(value) =>
+                            updateEmergencyContact(index, "name", value)
+                          }
+                        />
+
+                        <TextField
+                          label="Relationship"
+                          value={contact.relationship ?? ""}
+                          onChange={(value) =>
+                            updateEmergencyContact(index, "relationship", value)
+                          }
+                        />
+
+                        <TextField
+                          label="Phone *"
+                          value={contact.phone}
+                          onChange={(value) =>
+                            updateEmergencyContact(index, "phone", value)
+                          }
+                        />
+
+                        <TextField
+                          label="Alternate phone"
+                          value={contact.alternatePhone ?? ""}
+                          onChange={(value) =>
+                            updateEmergencyContact(index, "alternatePhone", value)
+                          }
+                        />
+
+                        <TextField
+                          label="Email"
+                          type="email"
+                          value={contact.email ?? ""}
+                          onChange={(value) =>
+                            updateEmergencyContact(index, "email", value)
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </FormSection>
+
+
             </div>
           )}
 
           {renderAllSections && activeTab === "WORK" && (
             <div>
-              {/* Employment */}
-              <FormSection
-                number="3"
-                title="Work information"
-                description="Department, designation, manager, shift and work arrangement"
-                icon={<ShieldCheck size={19} />}
-              >
-                <div
-                  className="
+          {/* Employment */}
+          <FormSection
+            number="3"
+            title="Work information"
+            description="Department, designation, manager, shift and work arrangement"
+            icon={<ShieldCheck size={19} />}
+          >
+            <div
+              className="
                 grid
 
                 gap-4
@@ -3341,260 +3201,234 @@ export default function EmployeeFormPage() {
                 md:grid-cols-2
                 lg:grid-cols-3
               "
-                >
-                  {/* HRMS application role is managed in Work Information, not Personal Details. */}
-                  {(!editing || canManageSensitive) && (
-                    <SelectField
-                      label="Application role *"
-                      value={
-                        effectiveRole === "MANAGER" ? "EMPLOYEE" : form.role
-                      }
-                      onChange={(value) => {
-                        const nextRole = value as Role;
-                        setForm((current) => ({
-                          ...current,
-                          role: nextRole,
-                          managedDepartmentIds:
-                            nextRole === "MANAGER"
-                              ? (current.managedDepartmentIds ?? [])
-                              : [],
-                        }));
-                      }}
-                      options={roleOptions}
-                    />
+            >
+              {/* HRMS application role is managed in Work Information, not Personal Details. */}
+              {(!editing || canManageSensitive) && (
+                <SelectField
+                  label="Application role *"
+                  value={effectiveRole === "MANAGER" ? "EMPLOYEE" : form.role}
+                  onChange={(value) => {
+                    const nextRole = value as Role;
+                    setForm((current) => ({
+                      ...current,
+                      role: nextRole,
+                      managedDepartmentIds:
+                        nextRole === "MANAGER"
+                          ? (current.managedDepartmentIds ?? [])
+                          : [],
+                    }));
+                  }}
+                  options={roleOptions}
+                />
+              )}
+
+              <ObjectSelect
+                label="Department"
+                value={form.employment.departmentId}
+                onChange={(value) =>
+                  setForm((current) => ({
+                    ...current,
+                    employment: {
+                      ...current.employment,
+                      departmentId: value,
+                      designationId: null,
+                      jobRoleId: null,
+                      levelId: null,
+                      managerId: null,
+                    },
+                    additionalDepartmentIds: (
+                      current.additionalDepartmentIds ?? []
+                    ).filter((departmentId) => departmentId !== value),
+                  }))
+                }
+                options={availableDepartments.map((department) => ({
+                  id: department.id,
+
+                  label: department.departmentName,
+                }))}
+              />
+
+              <ObjectSelect
+                label="Designation"
+                value={form.employment.designationId}
+                onChange={(value) => {
+                  setForm((current) => ({
+                    ...current,
+                    employment: {
+                      ...current.employment,
+                      designationId: value,
+                      jobRoleId: null,
+                      levelId: null,
+                      managerId: null,
+                    },
+                  }));
+                }}
+                options={filteredDesignations.map((designation) => ({
+                  id: designation.id,
+
+                  label: designation.designationName,
+                }))}
+              />
+
+              <div>
+                <ObjectSelect label="Job Role" value={form.employment.jobRoleId} onChange={value=>setForm(current=>({...current,employment:{...current.employment,jobRoleId:value}}))} options={jobRoles.filter(r=>r.designationId===form.employment.designationId&&(r.status==="ACTIVE"||r.id===form.employment.jobRoleId)).map(r=>({id:r.id,label:r.roleName}))}/>
+                {jobRoleError && <p className="text-rose-600 text-xs">{jobRoleError}</p>}
+              </div>
+              <div className="md:col-span-2 lg:col-span-3">
+                <DepartmentMultiSelect
+                  label="Additional departments"
+                  description="Primary Department stays official. Add only the extra departments where this employee also works."
+                  departments={availableDepartments.filter(
+                    (department) =>
+                      department.id !== form.employment.departmentId,
                   )}
+                  selectedIds={form.additionalDepartmentIds ?? []}
+                  onChange={(ids) =>
+                    setForm((current) => ({
+                      ...current,
+                      additionalDepartmentIds: ids,
+                    }))
+                  }
+                />
+              </div>
 
-                  <ObjectSelect
-                    label="Department"
-                    value={form.employment.departmentId}
-                    onChange={(value) =>
-                      setForm((current) => ({
-                        ...current,
-                        employment: {
-                          ...current.employment,
-                          departmentId: value,
-                          designationId: null,
-                          jobRoleId: null,
-                          levelId: null,
-                          managerId: null,
-                        },
-                        additionalDepartmentIds: (
-                          current.additionalDepartmentIds ?? []
-                        ).filter((departmentId) => departmentId !== value),
-                      }))
-                    }
-                    options={availableDepartments.map((department) => ({
-                      id: department.id,
+              <ObjectSelect
+                label="Reporting manager"
+                value={form.employment.managerId}
+                onChange={(value) => setEmployment("managerId", value)}
+                options={managerOptions.map((manager) => ({
+                  id: manager.id,
 
-                      label: department.departmentName,
-                    }))}
-                  />
+                  label: `${manager.fullName} · ${manager.designationName ?? "Manager"}${manager.departmentName ? ` · ${manager.departmentName}` : ""}`,
+                }))}
+              />
 
-                  <ObjectSelect
-                    label="Designation"
-                    value={form.employment.designationId}
-                    onChange={(value) => {
-                      setForm((current) => ({
-                        ...current,
-                        employment: {
-                          ...current.employment,
-                          designationId: value,
-                          jobRoleId: null,
-                          levelId: null,
-                          managerId: null,
-                        },
-                      }));
-                    }}
-                    options={filteredDesignations.map((designation) => ({
-                      id: designation.id,
+              <ObjectSelect
+                label="Shift"
+                value={form.employment.shiftId}
+                onChange={(value) => setEmployment("shiftId", value)}
+                options={shifts.map((shift) => ({
+                  id: shift.id,
 
-                      label: designation.designationName,
-                    }))}
-                  />
+                  label: shift.name,
+                }))}
+              />
 
-                  <div>
-                    <ObjectSelect
-                      label="Job Role"
-                      value={form.employment.jobRoleId}
-                      onChange={(value) =>
-                        setForm((current) => ({
-                          ...current,
-                          employment: {
-                            ...current.employment,
-                            jobRoleId: value,
-                          },
-                        }))
-                      }
-                      options={jobRoles
-                        .filter(
-                          (r) =>
-                            r.designationId === form.employment.designationId &&
-                            (r.status === "ACTIVE" ||
-                              r.id === form.employment.jobRoleId),
-                        )
-                        .map((r) => ({ id: r.id, label: r.roleName }))}
-                    />
-                    {jobRoleError && (
-                      <p className="text-rose-600 text-xs">{jobRoleError}</p>
-                    )}
-                  </div>
-                  <div className="md:col-span-2 lg:col-span-3">
-                    <DepartmentMultiSelect
-                      label="Additional departments"
-                      description="Primary Department stays official. Add only the extra departments where this employee also works."
-                      departments={availableDepartments.filter(
-                        (department) =>
-                          department.id !== form.employment.departmentId,
-                      )}
-                      selectedIds={form.additionalDepartmentIds ?? []}
-                      onChange={(ids) =>
-                        setForm((current) => ({
-                          ...current,
-                          additionalDepartmentIds: ids,
-                        }))
-                      }
-                    />
-                  </div>
+              <SelectField
+                label="Employment type"
+                value={form.employment.employmentType}
+                onChange={(value) => setEmployment("employmentType", value)}
+                options={[
+                  {
+                    value: "FULL_TIME",
+                    label: "Full time",
+                  },
+                  {
+                    value: "PART_TIME",
+                    label: "Part time",
+                  },
+                  {
+                    value: "CONTRACT",
+                    label: "Contract",
+                  },
+                  {
+                    value: "INTERN",
+                    label: "Intern",
+                  },
+                ]}
+              />
 
-                  <ObjectSelect
-                    label="Reporting manager"
-                    value={form.employment.managerId}
-                    onChange={(value) => setEmployment("managerId", value)}
-                    options={managerOptions.map((manager) => ({
-                      id: manager.id,
+              <SelectField
+                label="Work mode"
+                value={form.employment.workMode ?? ""}
+                onChange={(value) => setEmployment("workMode", value)}
+                options={[
+                  {
+                    value: "OFFICE",
+                    label: "Office",
+                  },
+                  {
+                    value: "REMOTE",
+                    label: "Remote",
+                  },
+                  {
+                    value: "HYBRID",
+                    label: "Hybrid",
+                  },
+                ]}
+              />
 
-                      label: `${manager.fullName} · ${manager.designationName ?? "Manager"}${manager.departmentName ? ` · ${manager.departmentName}` : ""}`,
-                    }))}
-                  />
+              <TextField
+                label="Joining date *"
+                type="date"
+                value={form.employment.joiningDate}
+                onChange={(value) => setEmployment("joiningDate", value)}
+              />
 
-                  <ObjectSelect
-                    label="Shift"
-                    value={form.employment.shiftId}
-                    onChange={(value) => setEmployment("shiftId", value)}
-                    options={shifts.map((shift) => ({
-                      id: shift.id,
+              <TextField
+                label="Confirmation date"
+                type="date"
+                value={form.employment.confirmationDate ?? ""}
+                onChange={(value) => setEmployment("confirmationDate", value)}
+              />
 
-                      label: shift.name,
-                    }))}
-                  />
+              <TextField
+                label="Work location"
+                value={form.employment.workLocation ?? ""}
+                onChange={(value) => setEmployment("workLocation", value)}
+              />
 
-                  <SelectField
-                    label="Employment type"
-                    value={form.employment.employmentType}
-                    onChange={(value) => setEmployment("employmentType", value)}
-                    options={[
-                      {
-                        value: "FULL_TIME",
-                        label: "Full time",
-                      },
-                      {
-                        value: "PART_TIME",
-                        label: "Part time",
-                      },
-                      {
-                        value: "CONTRACT",
-                        label: "Contract",
-                      },
-                      {
-                        value: "INTERN",
-                        label: "Intern",
-                      },
-                    ]}
-                  />
+              <NumberField
+                label="Probation (months)"
+                value={form.employment.probationPeriod ?? 0}
+                onChange={(value) => setEmployment("probationPeriod", value)}
+              />
 
-                  <SelectField
-                    label="Work mode"
-                    value={form.employment.workMode ?? ""}
-                    onChange={(value) => setEmployment("workMode", value)}
-                    options={[
-                      {
-                        value: "OFFICE",
-                        label: "Office",
-                      },
-                      {
-                        value: "REMOTE",
-                        label: "Remote",
-                      },
-                      {
-                        value: "HYBRID",
-                        label: "Hybrid",
-                      },
-                    ]}
-                  />
+              <NumberField
+                label="Notice period (days)"
+                value={form.employment.noticePeriod ?? 0}
+                onChange={(value) => setEmployment("noticePeriod", value)}
+              />
+            </div>
+          </FormSection>
 
-                  <TextField
-                    label="Joining date *"
-                    type="date"
-                    value={form.employment.joiningDate}
-                    onChange={(value) => setEmployment("joiningDate", value)}
-                  />
 
-                  <TextField
-                    label="Confirmation date"
-                    type="date"
-                    value={form.employment.confirmationDate ?? ""}
-                    onChange={(value) =>
-                      setEmployment("confirmationDate", value)
-                    }
-                  />
-
-                  <TextField
-                    label="Work location"
-                    value={form.employment.workLocation ?? ""}
-                    onChange={(value) => setEmployment("workLocation", value)}
-                  />
-
-                  <NumberField
-                    label="Probation (months)"
-                    value={form.employment.probationPeriod ?? 0}
-                    onChange={(value) =>
-                      setEmployment("probationPeriod", value)
-                    }
-                  />
-
-                  <NumberField
-                    label="Notice period (days)"
-                    value={form.employment.noticePeriod ?? 0}
-                    onChange={(value) => setEmployment("noticePeriod", value)}
-                  />
-                </div>
-              </FormSection>
             </div>
           )}
 
           {renderAllSections && activeTab === "BANK" && (
             <div>
-              {canManageSensitive && (
-                <FormSection
-                  number="4"
-                  title="Bank accounts"
-                  description="Add salary-payment bank details while creating or editing the employee"
-                  icon={<Landmark size={19} />}
-                  action={
-                    <button
-                      type="button"
-                      className="btn-secondary"
-                      onClick={addPendingBankAccount}
-                    >
-                      <Plus size={15} />
-                      Add bank account
-                    </button>
-                  }
+          {canManageSensitive && (
+            <FormSection
+              number="4"
+              title="Bank accounts"
+              description="Add salary-payment bank details while creating or editing the employee"
+              icon={<Landmark size={19} />}
+              action={
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={addPendingBankAccount}
                 >
-                  {editing && bankAccounts.length > 0 && (
-                    <div
-                      className="
+                  <Plus size={15} />
+                  Add bank account
+                </button>
+              }
+            >
+              {editing && bankAccounts.length > 0 && (
+                <div
+                  className="
                       mb-5
                       grid
                       gap-3
 
                       md:grid-cols-2
                     "
-                    >
-                      {bankAccounts.map((account) => (
-                        <div
-                          key={account.id}
-                          className="
+                >
+                  {bankAccounts.map((account) => (
+                    <div
+                      key={account.id}
+                      className="
                             rounded-2xl
                             border
                             border-slate-200
@@ -3604,30 +3438,30 @@ export default function EmployeeFormPage() {
                             dark:border-slate-700
                             dark:bg-slate-800/50
                           "
-                        >
-                          <div
-                            className="
+                    >
+                      <div
+                        className="
                               flex
                               items-start
                               justify-between
 
                               gap-3
                             "
-                          >
-                            <div>
-                              <p
-                                className="
+                      >
+                        <div>
+                          <p
+                            className="
                                   font-bold
                                   text-slate-900
 
                                   dark:text-white
                                 "
-                              >
-                                {account.bankName}
-                              </p>
+                          >
+                            {account.bankName}
+                          </p>
 
-                              <p
-                                className="
+                          <p
+                            className="
                                   mt-1
                                   font-mono
                                   text-sm
@@ -3635,72 +3469,72 @@ export default function EmployeeFormPage() {
 
                                   dark:text-slate-300
                                 "
-                              >
-                                {account.maskedAccountNumber}
-                              </p>
+                          >
+                            {account.maskedAccountNumber}
+                          </p>
 
-                              <p
-                                className="
+                          <p
+                            className="
                                   mt-1
                                   text-xs
                                   text-slate-500
                                 "
-                              >
-                                {account.accountHolderName}
-                                {" - "}
-                                {account.accountType}
-                                {" · IFSC "}
-                                {account.ifscCode}
-                              </p>
-                            </div>
+                          >
+                            {account.accountHolderName}
+                            {" - "}
+                            {account.accountType}
+                            {" · IFSC "}
+                            {account.ifscCode}
+                          </p>
+                        </div>
 
-                            <div
-                              className="
+                        <div
+                          className="
                                 flex
                                 items-center
 
                                 gap-2
                               "
-                            >
-                              {account.primary && (
-                                <span
-                                  className="
+                        >
+                          {account.primary && (
+                            <span
+                              className="
                                     badge
                                     bg-emerald-50
                                     text-emerald-700
                                   "
-                                >
-                                  PRIMARY
-                                </span>
-                              )}
+                            >
+                              PRIMARY
+                            </span>
+                          )}
 
-                              <button
-                                type="button"
-                                className="
+                          <button
+                            type="button"
+                            className="
                                   icon-button
                                   text-rose-600
                                 "
-                                title="Delete bank account"
-                                onClick={() => setBankToDelete(account)}
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            </div>
-                          </div>
+                            title="Delete bank account"
+                            onClick={() => setBankToDelete(account)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
                         </div>
-                      ))}
+                      </div>
                     </div>
-                  )}
+                  ))}
+                </div>
+              )}
 
-                  <div
-                    className="
+              <div
+                className="
                   space-y-4
                 "
-                  >
-                    {pendingBankAccounts.map((account, index) => (
-                      <div
-                        key={account.key}
-                        className="
+              >
+                {pendingBankAccounts.map((account, index) => (
+                  <div
+                    key={account.key}
+                    className="
                         rounded-3xl
                         border
                         border-slate-200
@@ -3710,9 +3544,9 @@ export default function EmployeeFormPage() {
                         dark:border-slate-700
                         dark:bg-slate-800/50
                       "
-                      >
-                        <div
-                          className="
+                  >
+                    <div
+                      className="
                           mb-4
                           flex
                           items-center
@@ -3720,169 +3554,167 @@ export default function EmployeeFormPage() {
 
                           gap-3
                         "
-                        >
-                          <div>
-                            <b
-                              className="
+                    >
+                      <div>
+                        <b
+                          className="
                               text-slate-800
 
                               dark:text-white
                             "
-                            >
-                              New bank account {index + 1}
-                            </b>
+                        >
+                          New bank account {index + 1}
+                        </b>
 
-                            <p
-                              className="
+                        <p
+                          className="
                               mt-1
                               text-xs
                               text-slate-500
                             "
-                            >
-                              Leave this block empty if you do not want to add a
-                              bank account now.
-                            </p>
-                          </div>
+                        >
+                          Leave this block empty if you do not want to add a
+                          bank account now.
+                        </p>
+                      </div>
 
-                          {pendingBankAccounts.length > 1 && (
-                            <button
-                              type="button"
-                              className="
+                      {pendingBankAccounts.length > 1 && (
+                        <button
+                          type="button"
+                          className="
                               icon-button
                               text-rose-600
                             "
-                              aria-label="Remove new bank account"
-                              onClick={() =>
-                                removePendingBankAccount(account.key)
-                              }
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          )}
-                        </div>
+                          aria-label="Remove new bank account"
+                          onClick={() => removePendingBankAccount(account.key)}
+                        >
+                          <Trash2 size={15} />
+                        </button>
+                      )}
+                    </div>
 
-                        <div
-                          className="
+                    <div
+                      className="
                           grid
                           gap-4
 
                           md:grid-cols-2
                           xl:grid-cols-3
                         "
-                        >
-                          <div>
-                            <TextField
-                              label="Account holder name"
-                              value={bankHolderName(account)}
-                              onChange={(value) =>
-                                updatePendingBankAccount(
-                                  account.key,
-                                  "accountHolderName",
-                                  value,
+                    >
+                      <div>
+                        <TextField
+                          label="Account holder name"
+                          value={bankHolderName(account)}
+                          onChange={(value) =>
+                            updatePendingBankAccount(
+                              account.key,
+                              "accountHolderName",
+                              value,
+                            )
+                          }
+                        />
+                        <div className="mt-1 flex items-center justify-between gap-2">
+                          <span className="text-xs text-slate-500">
+                            Suggested from employee name. You can edit it.
+                          </span>
+                          {account.accountHolderNameEdited && (
+                            <button
+                              type="button"
+                              className="text-xs text-indigo-600 hover:underline"
+                              onClick={() =>
+                                setPendingBankAccounts((current) =>
+                                  current.map((item) =>
+                                    item.key === account.key
+                                      ? {
+                                          ...item,
+                                          accountHolderName: "",
+                                          accountHolderNameEdited: false,
+                                        }
+                                      : item,
+                                  ),
                                 )
                               }
-                            />
-                            <div className="mt-1 flex items-center justify-between gap-2">
-                              <span className="text-xs text-slate-500">
-                                Suggested from employee name. You can edit it.
-                              </span>
-                              {account.accountHolderNameEdited && (
-                                <button
-                                  type="button"
-                                  className="text-xs text-indigo-600 hover:underline"
-                                  onClick={() =>
-                                    setPendingBankAccounts((current) =>
-                                      current.map((item) =>
-                                        item.key === account.key
-                                          ? {
-                                              ...item,
-                                              accountHolderName: "",
-                                              accountHolderNameEdited: false,
-                                            }
-                                          : item,
-                                      ),
-                                    )
-                                  }
-                                >
-                                  Use employee name
-                                </button>
-                              )}
-                            </div>
-                          </div>
-
-                          <TextField
-                            label="Bank name"
-                            value={account.bankName}
-                            onChange={(value) =>
-                              updatePendingBankAccount(
-                                account.key,
-                                "bankName",
-                                value,
-                              )
-                            }
-                          />
-
-                          <TextField
-                            label="Account number"
-                            value={account.accountNumber}
-                            onChange={(value) =>
-                              updatePendingBankAccount(
-                                account.key,
-                                "accountNumber",
-                                value,
-                              )
-                            }
-                          />
-
-                          <TextField
-                            label="IFSC"
-                            value={account.ifscCode}
-                            onChange={(value) =>
-                              updatePendingBankAccount(
-                                account.key,
-                                "ifscCode",
-                                value.toUpperCase(),
-                              )
-                            }
-                          />
-
-                          <TextField
-                            label="Branch"
-                            value={account.branchName}
-                            onChange={(value) =>
-                              updatePendingBankAccount(
-                                account.key,
-                                "branchName",
-                                value,
-                              )
-                            }
-                          />
-
-                          <SelectField
-                            label="Account type"
-                            value={account.accountType}
-                            onChange={(value) =>
-                              updatePendingBankAccount(
-                                account.key,
-                                "accountType",
-                                value,
-                              )
-                            }
-                            options={[
-                              {
-                                value: "SAVINGS",
-                                label: "Savings",
-                              },
-                              {
-                                value: "CURRENT",
-                                label: "Current",
-                              },
-                            ]}
-                          />
+                            >
+                              Use employee name
+                            </button>
+                          )}
                         </div>
+                      </div>
 
-                        <label
-                          className="
+                      <TextField
+                        label="Bank name"
+                        value={account.bankName}
+                        onChange={(value) =>
+                          updatePendingBankAccount(
+                            account.key,
+                            "bankName",
+                            value,
+                          )
+                        }
+                      />
+
+                      <TextField
+                        label="Account number"
+                        value={account.accountNumber}
+                        onChange={(value) =>
+                          updatePendingBankAccount(
+                            account.key,
+                            "accountNumber",
+                            value,
+                          )
+                        }
+                      />
+
+                      <TextField
+                        label="IFSC"
+                        value={account.ifscCode}
+                        onChange={(value) =>
+                          updatePendingBankAccount(
+                            account.key,
+                            "ifscCode",
+                            value.toUpperCase(),
+                          )
+                        }
+                      />
+
+                      <TextField
+                        label="Branch"
+                        value={account.branchName}
+                        onChange={(value) =>
+                          updatePendingBankAccount(
+                            account.key,
+                            "branchName",
+                            value,
+                          )
+                        }
+                      />
+
+                      <SelectField
+                        label="Account type"
+                        value={account.accountType}
+                        onChange={(value) =>
+                          updatePendingBankAccount(
+                            account.key,
+                            "accountType",
+                            value,
+                          )
+                        }
+                        options={[
+                          {
+                            value: "SAVINGS",
+                            label: "Savings",
+                          },
+                          {
+                            value: "CURRENT",
+                            label: "Current",
+                          },
+                        ]}
+                      />
+                    </div>
+
+                    <label
+                      className="
                           mt-4
                           flex
                           items-center
@@ -3895,35 +3727,38 @@ export default function EmployeeFormPage() {
 
                           dark:text-slate-200
                         "
-                        >
-                          <input
-                            type="checkbox"
-                            checked={account.primary}
-                            onChange={(event) => {
-                              const checked = event.target.checked;
+                    >
+                      <input
+                        type="checkbox"
+                        checked={account.primary}
+                        onChange={(event) => {
+                          const checked = event.target.checked;
 
-                              setPendingBankAccounts((current) =>
-                                current.map((candidate) => ({
-                                  ...candidate,
-                                  primary:
-                                    candidate.key === account.key
-                                      ? checked
-                                      : checked
-                                        ? false
-                                        : candidate.primary,
-                                })),
-                              );
-                            }}
-                          />
-                          Primary salary account
-                        </label>
-                      </div>
-                    ))}
+                          setPendingBankAccounts((current) =>
+                            current.map((candidate) => ({
+                              ...candidate,
+                              primary:
+                                candidate.key === account.key
+                                  ? checked
+                                  : checked
+                                    ? false
+                                    : candidate.primary,
+                            })),
+                          );
+                        }}
+                      />
+                      Primary salary account
+                    </label>
                   </div>
-                </FormSection>
-              )}
+                ))}
+              </div>
+            </FormSection>
+          )}
+
+
             </div>
           )}
+
 
           {renderAllSections && activeTab === "PF_TAX" && (
             <div>
@@ -3933,886 +3768,756 @@ export default function EmployeeFormPage() {
                 description="Employee statutory identities and Professional Tax setup."
                 icon={<ShieldCheck size={19} />}
               >
-                {canManageSensitive ? (
-                  <div className="grid gap-5">
-                    <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck size={18} className="text-emerald-600" />
-                        <div>
-                          <h2 className="font-black text-slate-900 dark:text-white">
-                            PF / EPS
-                          </h2>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Employee PF identity only. PF/EPS rates and PF
-                            calculation basis are configured centrally from
-                            Payroll → Deductions.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
-                          <span className="text-sm font-semibold">
-                            PF Applicable
-                          </span>
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5"
-                            checked={statutoryDetails.pfApplicable}
-                            onChange={(event) => {
-                              const checked = event.target.checked;
-                              setStatutoryDetails({
-                                ...statutoryDetails,
-                                pfApplicable: checked,
-                                epsApplicable: checked
-                                  ? statutoryDetails.epsApplicable
-                                  : false,
-                              });
-                            }}
-                          />
-                        </label>
-
-                        <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
-                          <span className="text-sm font-semibold">
-                            EPS Applicable
-                          </span>
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5"
-                            checked={statutoryDetails.epsApplicable}
-                            onChange={(event) => {
-                              const checked = event.target.checked;
-                              setStatutoryDetails({
-                                ...statutoryDetails,
-                                // EPS is an employer PF split, so enabling EPS also enables PF.
-                                pfApplicable: checked
-                                  ? true
-                                  : statutoryDetails.pfApplicable,
-                                epsApplicable: checked,
-                              });
-                            }}
-                          />
-                        </label>
-
-                        <TextField
-                          label="UAN"
-                          value={statutoryDetails.uan}
-                          placeholder="Enter UAN"
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              uan: value,
-                            })
-                          }
-                        />
-
-                        <TextField
-                          label="PF Member ID"
-                          value={statutoryDetails.pfMemberId}
-                          placeholder="Enter PF member ID / PF number"
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              pfMemberId: value,
-                            })
-                          }
-                        />
-
-                        <TextField
-                          label="EPS Number"
-                          value={statutoryDetails.epsNumber}
-                          placeholder="Enter EPS / pension number"
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              epsNumber: value,
-                            })
-                          }
-                        />
-
-                        <TextField
-                          label="PF Joining Date"
-                          type="date"
-                          value={statutoryDetails.pfJoiningDate}
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              pfJoiningDate: value,
-                            })
-                          }
-                        />
-
-                        <TextField
-                          label="EPS Joining Date"
-                          type="date"
-                          value={statutoryDetails.epsJoiningDate}
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              epsJoiningDate: value,
-                            })
-                          }
-                        />
-
-                        <TextField
-                          label="Effective From"
-                          type="date"
-                          value={statutoryDetails.effectiveFrom}
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              effectiveFrom: value,
-                            })
-                          }
-                        />
-                      </div>
-
-                      {editing && (
-                        <p className="mt-4 text-xs text-slate-500">
-                          Leave UAN, PF Member ID or EPS Number blank to keep
-                          the existing saved value.
-                        </p>
-                      )}
-                    </section>
-
-                    <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck size={18} className="text-blue-600" />
-                        <div>
-                          <h2 className="font-black text-slate-900 dark:text-white">
-                            ESI
-                          </h2>
-                          <p className="mt-1 text-xs text-slate-500">
-                            Employee ESI/IP identity. ESI rates and the monthly
-                            eligibility limit are configured from Payroll →
-                            Deductions.
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
-                          <span className="text-sm font-semibold">
-                            ESI Applicable
-                          </span>
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5"
-                            checked={statutoryDetails.esiApplicable}
-                            onChange={(event) =>
-                              setStatutoryDetails({
-                                ...statutoryDetails,
-                                esiApplicable: event.target.checked,
-                              })
-                            }
-                          />
-                        </label>
-
-                        <TextField
-                          label="ESI / IP Number"
-                          value={statutoryDetails.esiIpNumber}
-                          placeholder="Enter ESI / IP number"
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              esiIpNumber: value,
-                            })
-                          }
-                        />
-
-                        <TextField
-                          label="ESI Joining Date"
-                          type="date"
-                          value={statutoryDetails.esiJoiningDate}
-                          onChange={(value) =>
-                            setStatutoryDetails({
-                              ...statutoryDetails,
-                              esiJoiningDate: value,
-                            })
-                          }
-                        />
-                      </div>
-
-                      {editing && (
-                        <p className="mt-4 text-xs text-slate-500">
-                          Leave ESI/IP Number blank to keep the existing saved
-                          value.
-                        </p>
-                      )}
-                    </section>
-
-                    <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <BadgeIndianRupee
-                          size={18}
-                          className="text-violet-600"
-                        />
+              {canManageSensitive ? (
+                <div className="grid gap-5">
+                  <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-700">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck size={18} className="text-emerald-600" />
+                      <div>
                         <h2 className="font-black text-slate-900 dark:text-white">
-                          Professional Tax
+                          PF / EPS
                         </h2>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Employee PF identity only. PF/EPS rates and PF calculation
+                          basis are configured centrally from Payroll → Deductions.
+                        </p>
                       </div>
+                    </div>
 
-                      <div className="mt-5 grid gap-4 md:grid-cols-2">
-                        <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
-                          <span className="text-sm font-semibold">
-                            PT Applicable
-                          </span>
-                          <input
-                            type="checkbox"
-                            className="h-5 w-5"
-                            checked={statutoryDetails.professionalTaxApplicable}
-                            onChange={(event) =>
-                              setStatutoryDetails({
-                                ...statutoryDetails,
-                                professionalTaxApplicable: event.target.checked,
-                              })
-                            }
-                          />
-                        </label>
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                      <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
+                        <span className="text-sm font-semibold">PF Applicable</span>
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5"
+                          checked={statutoryDetails.pfApplicable}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setStatutoryDetails({
+                              ...statutoryDetails,
+                              pfApplicable: checked,
+                              epsApplicable: checked
+                                ? statutoryDetails.epsApplicable
+                                : false,
+                            });
+                          }}
+                        />
+                      </label>
 
-                        <SearchablePtStateField
-                          label="PT State"
-                          value={statutoryDetails.professionalTaxStateCode}
-                          options={PROFESSIONAL_TAX_STATE_OPTIONS}
-                          onChange={(value) =>
-                            setStatutoryDetails((previous) => ({
-                              ...previous,
-                              professionalTaxStateCode: value,
-                            }))
+                      <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
+                        <span className="text-sm font-semibold">EPS Applicable</span>
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5"
+                          checked={statutoryDetails.epsApplicable}
+                          onChange={(event) => {
+                            const checked = event.target.checked;
+                            setStatutoryDetails({
+                              ...statutoryDetails,
+                              // EPS is an employer PF split, so enabling EPS also enables PF.
+                              pfApplicable: checked
+                                ? true
+                                : statutoryDetails.pfApplicable,
+                              epsApplicable: checked,
+                            });
+                          }}
+                        />
+                      </label>
+
+                      <TextField
+                        label="UAN"
+                        value={statutoryDetails.uan}
+                        placeholder="Enter UAN"
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            uan: value,
+                          })
+                        }
+                      />
+
+                      <TextField
+                        label="PF Member ID"
+                        value={statutoryDetails.pfMemberId}
+                        placeholder="Enter PF member ID / PF number"
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            pfMemberId: value,
+                          })
+                        }
+                      />
+
+                      <TextField
+                        label="EPS Number"
+                        value={statutoryDetails.epsNumber}
+                        placeholder="Enter EPS / pension number"
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            epsNumber: value,
+                          })
+                        }
+                      />
+
+                      <TextField
+                        label="PF Joining Date"
+                        type="date"
+                        value={statutoryDetails.pfJoiningDate}
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            pfJoiningDate: value,
+                          })
+                        }
+                      />
+
+                      <TextField
+                        label="EPS Joining Date"
+                        type="date"
+                        value={statutoryDetails.epsJoiningDate}
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            epsJoiningDate: value,
+                          })
+                        }
+                      />
+
+                      <TextField
+                        label="Effective From"
+                        type="date"
+                        value={statutoryDetails.effectiveFrom}
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            effectiveFrom: value,
+                          })
+                        }
+                      />
+                    </div>
+
+                    {editing && (
+                      <p className="mt-4 text-xs text-slate-500">
+                        Leave UAN, PF Member ID or EPS Number blank to keep the
+                        existing saved value.
+                      </p>
+                    )}
+                  </section>
+
+                  <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-700">
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck size={18} className="text-blue-600" />
+                      <div>
+                        <h2 className="font-black text-slate-900 dark:text-white">
+                          ESI
+                        </h2>
+                        <p className="mt-1 text-xs text-slate-500">
+                          Employee ESI/IP identity. ESI rates and the monthly
+                          eligibility limit are configured from Payroll → Deductions.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                      <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
+                        <span className="text-sm font-semibold">ESI Applicable</span>
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5"
+                          checked={statutoryDetails.esiApplicable}
+                          onChange={(event) =>
+                            setStatutoryDetails({
+                              ...statutoryDetails,
+                              esiApplicable: event.target.checked,
+                            })
                           }
                         />
-                      </div>
-                    </section>
-                  </div>
-                ) : (
-                  <div className="rounded-3xl border border-dashed border-slate-300 p-6 text-sm text-slate-500 dark:border-slate-700">
-                    PF and ESI information is available to HR/Admin.
-                  </div>
-                )}
+                      </label>
+
+                      <TextField
+                        label="ESI / IP Number"
+                        value={statutoryDetails.esiIpNumber}
+                        placeholder="Enter ESI / IP number"
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            esiIpNumber: value,
+                          })
+                        }
+                      />
+
+                      <TextField
+                        label="ESI Joining Date"
+                        type="date"
+                        value={statutoryDetails.esiJoiningDate}
+                        onChange={(value) =>
+                          setStatutoryDetails({
+                            ...statutoryDetails,
+                            esiJoiningDate: value,
+                          })
+                        }
+                      />
+                    </div>
+
+                    {editing && (
+                      <p className="mt-4 text-xs text-slate-500">
+                        Leave ESI/IP Number blank to keep the existing saved value.
+                      </p>
+                    )}
+                  </section>
+
+                  <section className="rounded-3xl border border-slate-200 p-5 dark:border-slate-700">
+                    <div className="flex items-center gap-2">
+                      <BadgeIndianRupee size={18} className="text-violet-600" />
+                      <h2 className="font-black text-slate-900 dark:text-white">
+                        Professional Tax
+                      </h2>
+                    </div>
+
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                      <label className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-4 py-3 dark:border-slate-700">
+                        <span className="text-sm font-semibold">PT Applicable</span>
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5"
+                          checked={statutoryDetails.professionalTaxApplicable}
+                          onChange={(event) =>
+                            setStatutoryDetails({
+                              ...statutoryDetails,
+                              professionalTaxApplicable: event.target.checked,
+                            })
+                          }
+                        />
+                      </label>
+
+                      <SearchablePtStateField
+                        label="PT State"
+                        value={statutoryDetails.professionalTaxStateCode}
+                        options={PROFESSIONAL_TAX_STATE_OPTIONS}
+                        onChange={(value) =>
+                          setStatutoryDetails((previous) => ({
+                            ...previous,
+                            professionalTaxStateCode: value,
+                          }))
+                        }
+                      />
+                    </div>
+                  </section>
+
+                </div>
+              ) : (
+                <div className="rounded-3xl border border-dashed border-slate-300 p-6 text-sm text-slate-500 dark:border-slate-700">
+                  PF and ESI information is available to HR/Admin.
+                </div>
+              )}
               </FormSection>
             </div>
           )}
 
-          {(payrollContractMode ||
-            (renderAllSections && activeTab === "SALARY")) && (
+          {(payrollContractMode || (renderAllSections && activeTab === "SALARY")) && (
             <div className="contents">
-              {canManageSensitive && (
-                <FormSection
-                  number="6"
-                  title="Salary & CTC"
-                  description="Manage salary components, CTC and employment contract."
-                  icon={<BadgeIndianRupee size={19} />}
-                >
-                  <div>
-                    <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-                      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="font-black text-slate-900 dark:text-white">
-                            Salary & CTC
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {editing
-                              ? "Basic salary, allowances and deductions are editable here. Saving on the current Effective From date corrects that revision if payroll has not used it; choosing a later date creates a new revision."
-                              : "Configure the employee's initial salary structure."}
-                          </p>
+          {canManageSensitive && (
+            <FormSection
+              number="6"
+              title="Salary & CTC"
+              description="Manage salary components, CTC and employment contract."
+              icon={<BadgeIndianRupee size={19} />}
+            >
+              <div>
+                <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+                  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-black text-slate-900 dark:text-white">
+                        Salary & CTC
+                      </p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {editing
+                          ? "Basic salary, allowances and deductions are editable here. Saving on the current Effective From date corrects that revision if payroll has not used it; choosing a later date creates a new revision."
+                          : "Configure the employee's initial salary structure."}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-black text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
+                      {editing ? "Editable salary" : "Initial salary"}
+                    </span>
+                  </div>
+
+                  {editing && currentSalary && (
+                    <div className="mb-4 grid grid-cols-2 gap-3 rounded-2xl bg-emerald-50 p-4 text-sm dark:bg-emerald-950/20">
+                      <div>
+                        <span className="text-slate-500">Basic</span>
+                        <strong className="block">
+                          ₹
+                          {Number(currentSalary.basicSalary).toLocaleString(
+                            "en-IN",
+                          )}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">Gross</span>
+                        <strong className="block">
+                          ₹
+                          {Number(currentSalary.grossSalary).toLocaleString(
+                            "en-IN",
+                          )}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">Monthly CTC</span>
+                        <strong className="block">
+                          ₹
+                          {Number(currentSalary.monthlyCtc).toLocaleString(
+                            "en-IN",
+                          )}
+                        </strong>
+                      </div>
+                      <div>
+                        <span className="text-slate-500">Est. net</span>
+                        <strong className="block">
+                          ₹
+                          {Number(currentSalary.netSalary).toLocaleString(
+                            "en-IN",
+                          )}
+                        </strong>
+                      </div>
+                    </div>
+                  )}
+
+                  {salarySetupEnabled ? (
+                    <div className="space-y-4">
+                      {editing && (
+                        <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-xs text-violet-800 dark:border-violet-900/50 dark:bg-violet-950/20 dark:text-violet-200">
+                          Use the current Effective From date to correct this salary revision. In test-data mode HR/Admin may create a backdated revision; affected calculated payroll will be marked for recalculation. Revisions already used in payroll remain immutable.
                         </div>
-                        <span className="rounded-full bg-violet-50 px-3 py-1 text-xs font-black text-violet-700 dark:bg-violet-500/10 dark:text-violet-300">
-                          {editing ? "Editable salary" : "Initial salary"}
-                        </span>
+                      )}
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <TextField
+                          label="Effective from *"
+                          type="date"
+                          value={salaryEffectiveFrom}
+                          onChange={(value) => {
+                            setSalaryEffectiveFrom(value);
+                            setSalaryDirty(true);
+                          }}
+                        />
+                        <TextField
+                          label="Basic salary *"
+                          type="number"
+                          value={salaryBasic}
+                          onChange={(value) => {
+                            setSalaryBasic(value);
+                            setSalaryDirty(true);
+                          }}
+                        />
+
+                        <label>
+                          <span className="label">Tax regime *</span>
+                          <select
+                            className="select"
+                            value={selectedTaxRegimeId || ""}
+                            disabled={!taxConfiguration}
+                            onChange={(event) =>
+                              setSelectedTaxRegimeId(Number(event.target.value))
+                            }
+                          >
+                            <option value="">
+                              {taxConfiguration
+                                ? "Select tax regime"
+                                : "Tax configuration not available"}
+                            </option>
+                            {(taxConfiguration?.regimes ?? [])
+                              .filter(
+                                (regime) =>
+                                  regime.status.toUpperCase() === "ACTIVE",
+                              )
+                              .map((regime) => (
+                                <option key={regime.id} value={regime.id}>
+                                  {regime.name} ({regime.code})
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+
+                        <SelectField
+                          label="Pay frequency"
+                          value={salaryPayFrequency}
+                          onChange={(value) => {
+                            setSalaryPayFrequency(value);
+                            setSalaryDirty(true);
+                          }}
+                          options={[{ value: "MONTHLY", label: "Monthly" }]}
+                        />
+                        <SelectField
+                          label="Currency"
+                          value={salaryCurrency}
+                          onChange={(value) => {
+                            setSalaryCurrency(value);
+                            setSalaryDirty(true);
+                          }}
+                          options={[
+                            { value: "INR", label: "INR - Indian Rupee" },
+                          ]}
+                        />
                       </div>
 
-                      {editing && currentSalary && (
-                        <div className="mb-4 grid grid-cols-2 gap-3 rounded-2xl bg-emerald-50 p-4 text-sm dark:bg-emerald-950/20">
-                          <div>
-                            <span className="text-slate-500">Basic</span>
-                            <strong className="block">
-                              ₹
-                              {Number(currentSalary.basicSalary).toLocaleString(
-                                "en-IN",
-                              )}
-                            </strong>
-                          </div>
-                          <div>
-                            <span className="text-slate-500">Gross</span>
-                            <strong className="block">
-                              ₹
-                              {Number(currentSalary.grossSalary).toLocaleString(
-                                "en-IN",
-                              )}
-                            </strong>
-                          </div>
-                          <div>
-                            <span className="text-slate-500">Monthly CTC</span>
-                            <strong className="block">
-                              ₹
-                              {Number(currentSalary.monthlyCtc).toLocaleString(
-                                "en-IN",
-                              )}
-                            </strong>
-                          </div>
-                          <div>
-                            <span className="text-slate-500">Est. net</span>
-                            <strong className="block">
-                              ₹
-                              {Number(currentSalary.netSalary).toLocaleString(
-                                "en-IN",
-                              )}
-                            </strong>
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" className="btn-secondary" onClick={() => setPayrollCreateKind("ALLOWANCE")}>+ Create Allowance</button>
+                        <button type="button" className="btn-secondary" onClick={() => setPayrollCreateKind("DEDUCTION")}>+ Create Deduction</button>
+                      </div>
+                      {payrollSyncNotice && <p className="text-sm text-emerald-700">{payrollSyncNotice}</p>}
+                      {payrollCreateKind && (
+                        <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Create payroll component">
+                          <div className="mx-auto max-w-6xl rounded-2xl bg-white p-5 text-slate-900 shadow-xl dark:bg-slate-950 dark:text-white">
+                            <div className="mb-4 flex items-center justify-between">
+                              <h3 className="font-bold">Create {payrollCreateKind === "ALLOWANCE" ? "Allowance" : "Deduction"} in Payroll Settings</h3>
+                              <button type="button" className="btn-secondary" onClick={() => setPayrollCreateKind(null)}>Close</button>
+                            </div>
+                            <CustomPayrollComponentManager
+                              kind={payrollCreateKind}
+                              embedded
+                              onSaved={async (component) => {
+                                try {
+                                  await refreshPayrollComponents();
+                                  if (component.status === "ACTIVE" && component.scheduleType !== "ONE_TIME") {
+                                    setSalaryComponentValues((current) => ({
+                                      ...current,
+                                      [component.id]: component.defaultPercentage != null && component.calculationType === "PERCENTAGE"
+                                        ? String(component.defaultPercentage)
+                                        : component.fixedAmount != null ? String(component.fixedAmount) : "",
+                                    }));
+                                    setSalaryDirty(true);
+                                  }
+                                  setPayrollSyncNotice(`${component.name} saved in Payroll Settings.`);
+                                  setPayrollCreateKind(null);
+                                } catch (error) {
+                                  setPayrollSyncNotice("Saved in Payroll Settings, but refresh failed. Reload the page to see it.");
+                                }
+                              }}
+                            />
                           </div>
                         </div>
                       )}
 
-                      {salarySetupEnabled ? (
-                        <div className="space-y-4">
-                          {editing && (
-                            <div className="rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-xs text-violet-800 dark:border-violet-900/50 dark:bg-violet-950/20 dark:text-violet-200">
-                              Use the current Effective From date to correct
-                              this salary revision. In test-data mode HR/Admin
-                              may create a backdated revision; affected
-                              calculated payroll will be marked for
-                              recalculation. Revisions already used in payroll
-                              remain immutable.
-                            </div>
-                          )}
-                          <div className="grid gap-3 sm:grid-cols-2">
-                            <TextField
-                              label="Effective from *"
-                              type="date"
-                              value={salaryEffectiveFrom}
-                              onChange={(value) => {
-                                setSalaryEffectiveFrom(value);
-                                setSalaryDirty(true);
-                              }}
-                            />
-                            <TextField
-                              label="Basic salary *"
-                              type="number"
-                              value={salaryBasic}
-                              onChange={(value) => {
-                                setSalaryBasic(value);
-                                setSalaryDirty(true);
-                              }}
-                            />
+                      <SalaryComponentBox
+                        title="Allowances / earnings"
+                        addLabel="+ Add allowance"
+                        emptyText="No allowance added to this salary structure."
+                        components={applicableSalaryComponents.filter(
+                          (component) => component.componentType === "EARNING",
+                        )}
+                        values={salaryComponentValues}
+                        setValues={updateSalaryComponentValues}
+                      />
+                      <SalaryComponentBox
+                        title="Employee deductions"
+                        addLabel="+ Add deduction"
+                        emptyText="No other deduction added."
+                        components={applicableSalaryComponents.filter(
+                          (component) =>
+                            component.componentType === "DEDUCTION",
+                        )}
+                        values={salaryComponentValues}
+                        setValues={updateSalaryComponentValues}
+                      />
 
-                            <label>
-                              <span className="label">Tax regime *</span>
-                              <select
-                                className="select"
-                                value={selectedTaxRegimeId || ""}
-                                disabled={!taxConfiguration}
-                                onChange={(event) =>
-                                  setSelectedTaxRegimeId(
-                                    Number(event.target.value),
-                                  )
-                                }
-                              >
-                                <option value="">
-                                  {taxConfiguration
-                                    ? "Select tax regime"
-                                    : "Tax configuration not available"}
-                                </option>
-                                {(taxConfiguration?.regimes ?? [])
-                                  .filter(
-                                    (regime) =>
-                                      regime.status.toUpperCase() === "ACTIVE",
-                                  )
-                                  .map((regime) => (
-                                    <option key={regime.id} value={regime.id}>
-                                      {regime.name} ({regime.code})
-                                    </option>
-                                  ))}
-                              </select>
-                            </label>
+                      <SalaryComponentBox
+                        title="Employer contributions"
+                        addLabel="+ Add employer contribution"
+                        emptyText="No employer contribution added."
+                        components={applicableSalaryComponents.filter(
+                          (component) =>
+                            component.componentType === "EMPLOYER_CONTRIBUTION",
+                        )}
+                        values={salaryComponentValues}
+                        setValues={updateSalaryComponentValues}
+                      />
 
-                            <SelectField
-                              label="Pay frequency"
-                              value={salaryPayFrequency}
-                              onChange={(value) => {
-                                setSalaryPayFrequency(value);
-                                setSalaryDirty(true);
-                              }}
-                              options={[{ value: "MONTHLY", label: "Monthly" }]}
-                            />
-                            <SelectField
-                              label="Currency"
-                              value={salaryCurrency}
-                              onChange={(value) => {
-                                setSalaryCurrency(value);
-                                setSalaryDirty(true);
-                              }}
-                              options={[
-                                { value: "INR", label: "INR - Indian Rupee" },
-                              ]}
-                            />
-                          </div>
+                      <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm lg:grid-cols-3 dark:border-slate-200 dark:bg-white dark:text-slate-900">
+                        <SalaryPreview
+                          label="Gross"
+                          value={salaryPreview.gross}
+                        />
+                        <SalaryPreview
+                          label="Deductions"
+                          value={statutorySalaryPreview.deductionsBeforeTds}
+                        />
+                        <SalaryPreview
+                          label="Net before TDS"
+                          value={statutorySalaryPreview.netBeforeTds}
+                        />
+                        <SalaryPreview
+                          label="Monthly CTC"
+                          value={statutorySalaryPreview.estimatedMonthlyCtc}
+                        />
+                        <SalaryPreview
+                          label="Annual CTC"
+                          value={statutorySalaryPreview.estimatedAnnualCtc}
+                        />
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-900">
+                      Existing salary history is kept unchanged.
+                    </p>
+                  )}
+                </section>
 
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => setPayrollCreateKind("ALLOWANCE")}
-                            >
-                              + Create Allowance
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => setPayrollCreateKind("DEDUCTION")}
-                            >
-                              + Create Deduction
-                            </button>
-                          </div>
-                          {payrollSyncNotice && (
-                            <p className="text-sm text-emerald-700">
-                              {payrollSyncNotice}
-                            </p>
-                          )}
-                          {payrollCreateKind && (
-                            <div
-                              className="fixed inset-0 z-[100] overflow-y-auto bg-black/60 p-4"
-                              role="dialog"
-                              aria-modal="true"
-                              aria-label="Create payroll component"
-                            >
-                              <div className="mx-auto max-w-6xl rounded-2xl bg-white p-5 text-slate-900 shadow-xl dark:bg-slate-950 dark:text-white">
-                                <div className="mb-4 flex items-center justify-between">
-                                  <h3 className="font-bold">
-                                    Create{" "}
-                                    {payrollCreateKind === "ALLOWANCE"
-                                      ? "Allowance"
-                                      : "Deduction"}{" "}
-                                    in Payroll Settings
-                                  </h3>
+                <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
+                  <p className="mb-3 font-black text-slate-900 dark:text-white">
+                    Statutory deductions
+                  </p>
+
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <SimpleAmountRow
+                      label="PF"
+                      value={
+                        statutoryDetails.pfApplicable
+                          ? `₹${statutorySalaryPreview.employeePf.toLocaleString("en-IN", {
+                              maximumFractionDigits: 2,
+                            })}`
+                          : "Not applicable"
+                      }
+                    />
+
+                    <SimpleAmountRow
+                      label="ESI"
+                      value={
+                        !statutoryDetails.esiApplicable
+                          ? "Not applicable"
+                          : statutorySalaryPreview.esiEligible
+                            ? `₹${statutorySalaryPreview.employeeEsi.toLocaleString("en-IN", {
+                                maximumFractionDigits: 2,
+                              })}`
+                            : "Not eligible"
+                      }
+                    />
+
+                    <SimpleAmountRow
+                      label="TDS"
+                      value={selectedTaxRegime ? selectedTaxRegime.name : "Select regime"}
+                    />
+
+                    <SimpleAmountRow
+                      label="Cess"
+                      value={selectedTaxRegime ? `${selectedTaxRegime.cessRate}%` : "—"}
+                    />
+                  </div>
+                </section>
+
+                <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+                  <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="font-black text-slate-900 dark:text-white">Employee Contract</p>
+                      <p className="mt-1 text-xs text-slate-500">
+                        {editing
+                          ? "Create a new contract or edit an existing contract for this employee."
+                          : "Create the first contract together with the employee and salary setup."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className={contractSetupEnabled ? "btn-secondary" : "btn-primary"}
+                      onClick={() => {
+                        if (contractSetupEnabled) {
+                          setContractSetupEnabled(false);
+                          resetContractEditor();
+                        } else {
+                          resetContractEditor();
+                          setContractSetupEnabled(true);
+                        }
+                      }}
+                    >
+                      {contractSetupEnabled ? "Cancel contract" : editing ? "+ New contract" : "+ Configure contract"}
+                    </button>
+                  </div>
+
+                  {contractSetupEnabled && (
+                    <div className="grid gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-900 sm:grid-cols-2">
+                      <TextField
+                        label="Contract reference"
+                        value={
+                          editingContractId
+                            ? employeeContracts.find((row) => row.id === editingContractId)?.contractCode ?? ""
+                            : "Auto generated on save"
+                        }
+                        disabled
+                        onChange={() => undefined}
+                      />
+                      <SelectField
+                        label="Contract type *"
+                        value={contractType}
+                        onChange={setContractType}
+                        options={[
+                          { value: "PERMANENT", label: "Permanent" },
+                          { value: "FIXED_TERM", label: "Fixed term" },
+                          { value: "PROBATION", label: "Probation" },
+                          { value: "INTERN", label: "Intern" },
+                          { value: "CONSULTANT", label: "Consultant" },
+                          { value: "TEMPORARY", label: "Temporary" },
+                        ]}
+                      />
+                      <SelectField
+                        label="Contract status *"
+                        value={contractStatus}
+                        onChange={setContractStatus}
+                        options={[
+                          { value: "ACTIVE", label: "Active" },
+                          { value: "DRAFT", label: "Draft" },
+                          { value: "INACTIVE", label: "Inactive" },
+                          { value: "EXPIRED", label: "Expired" },
+                          { value: "TERMINATED", label: "Terminated" },
+                        ]}
+                      />
+                      <SelectField
+                        label="Wage type"
+                        value={contractWageType}
+                        onChange={(value) =>
+                          setContractWageType(value as "MONTHLY" | "DAILY" | "HOURLY")
+                        }
+                        options={[
+                          { value: "MONTHLY", label: "Monthly" },
+                          { value: "DAILY", label: "Daily" },
+                          { value: "HOURLY", label: "Hourly" },
+                        ]}
+                      />
+                      <SelectField
+                        label="Daily calculation"
+                        value={contractDailyCalculationMethod}
+                        onChange={(value) =>
+                          setContractDailyCalculationMethod(
+                            value as "WORKING_DAYS" | "CALENDAR_DAYS" | "FIXED_30",
+                          )
+                        }
+                        options={[
+                          { value: "WORKING_DAYS", label: "Working days" },
+                          { value: "CALENDAR_DAYS", label: "Calendar days" },
+                          { value: "FIXED_30", label: "Fixed 30 days" },
+                        ]}
+                      />
+                      {contractDailyCalculationMethod === "WORKING_DAYS" && (
+                        <TextField
+                          label="Working days / month"
+                          type="number"
+                          value={contractWorkingDaysPerMonth}
+                          onChange={setContractWorkingDaysPerMonth}
+                        />
+                      )}
+                      <TextField
+                        label="Hours / day"
+                        type="number"
+                        value={contractHoursPerDay}
+                        onChange={setContractHoursPerDay}
+                      />
+                      <TextField
+                        label="Start date *"
+                        type="date"
+                        value={contractStartDate}
+                        onChange={setContractStartDate}
+                      />
+                      <TextField
+                        label="End date"
+                        type="date"
+                        value={contractEndDate}
+                        onChange={setContractEndDate}
+                      />
+                      <label className="sm:col-span-2">
+                        <span className="label">Notes</span>
+                        <textarea
+                          className="input min-h-24 w-full resize-y"
+                          value={contractNotes}
+                          onChange={(event) => setContractNotes(event.target.value)}
+                          placeholder="Probation terms, notice terms, renewal note, or other contract details"
+                        />
+                      </label>
+
+                      <label className="sm:col-span-2">
+                        <span className="label">Contract file (optional)</span>
+                        <input
+                          className="input"
+                          type="file"
+                          accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
+                          onChange={(event) =>
+                            setContractFile(event.target.files?.[0] ?? null)
+                          }
+                        />
+                        <span className="mt-1 block text-xs text-slate-500">
+                          Optional. You can save the contract without uploading a file.
+                        </span>
+                      </label>
+
+                      <div className="sm:col-span-2 rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-800 dark:border-violet-900/50 dark:bg-violet-950/30 dark:text-violet-200">
+                        The contract will be linked automatically to the salary revision saved from this form. Contract code is generated by the backend.
+                      </div>
+                    </div>
+                  )}
+
+                  {editing && employeeContracts.length > 0 && (
+                    <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+                      <table className="w-full min-w-[640px] text-sm">
+                        <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-900">
+                          <tr>
+                            <th className="px-4 py-3">Contract</th>
+                            <th className="px-4 py-3">Type</th>
+                            <th className="px-4 py-3">Period</th>
+                            <th className="px-4 py-3">Status</th>
+                            <th className="px-4 py-3 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {employeeContracts.map((contract) => (
+                            <tr key={contract.id} className="border-t border-slate-100 dark:border-slate-800">
+                              <td className="px-4 py-3 font-semibold">{contract.contractCode}</td>
+                              <td className="px-4 py-3">{contract.contractType.replaceAll("_", " ")}</td>
+                              <td className="px-4 py-3">
+                                {contract.startDate} → {contract.endDate || "Open"}
+                              </td>
+                              <td className="px-4 py-3">{contract.status}</td>
+                              <td className="px-4 py-3">
+                                <div className="flex justify-end gap-2">
                                   <button
                                     type="button"
-                                    className="btn-secondary"
-                                    onClick={() => setPayrollCreateKind(null)}
+                                    className="btn-secondary px-3 py-2 text-xs"
+                                    disabled={contractActionBusy}
+                                    onClick={() => editContract(contract)}
                                   >
-                                    Close
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary px-3 py-2 text-xs"
+                                    disabled={contractActionBusy}
+                                    onClick={() => void toggleContractStatus(contract)}
+                                  >
+                                    {contract.status === "ACTIVE" ? "Deactivate" : "Activate"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="btn-secondary px-3 py-2 text-xs text-rose-600"
+                                    disabled={contractActionBusy}
+                                    onClick={() => setContractToDelete(contract)}
+                                  >
+                                    Delete
                                   </button>
                                 </div>
-                                <CustomPayrollComponentManager
-                                  kind={payrollCreateKind}
-                                  embedded
-                                  onSaved={async (component) => {
-                                    try {
-                                      await refreshPayrollComponents();
-                                      if (
-                                        component.status === "ACTIVE" &&
-                                        component.scheduleType !== "ONE_TIME"
-                                      ) {
-                                        setSalaryComponentValues((current) => ({
-                                          ...current,
-                                          [component.id]:
-                                            component.defaultPercentage !=
-                                              null &&
-                                            component.calculationType ===
-                                              "PERCENTAGE"
-                                              ? String(
-                                                  component.defaultPercentage,
-                                                )
-                                              : component.fixedAmount != null
-                                                ? String(component.fixedAmount)
-                                                : "",
-                                        }));
-                                        setSalaryDirty(true);
-                                      }
-                                      setPayrollSyncNotice(
-                                        `${component.name} saved in Payroll Settings.`,
-                                      );
-                                      setPayrollCreateKind(null);
-                                    } catch (error) {
-                                      setPayrollSyncNotice(
-                                        "Saved in Payroll Settings, but refresh failed. Reload the page to see it.",
-                                      );
-                                    }
-                                  }}
-                                />
-                              </div>
-                            </div>
-                          )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
-                          <SalaryComponentBox
-                            title="Allowances / earnings"
-                            addLabel="+ Add allowance"
-                            emptyText="No allowance added to this salary structure."
-                            components={applicableSalaryComponents.filter(
-                              (component) =>
-                                component.componentType === "EARNING",
-                            )}
-                            values={salaryComponentValues}
-                            setValues={updateSalaryComponentValues}
-                          />
-                          <SalaryComponentBox
-                            title="Employee deductions"
-                            addLabel="+ Add deduction"
-                            emptyText="No other deduction added."
-                            components={applicableSalaryComponents.filter(
-                              (component) =>
-                                component.componentType === "DEDUCTION",
-                            )}
-                            values={salaryComponentValues}
-                            setValues={updateSalaryComponentValues}
-                          />
+                  {editing && employeeContracts.length === 0 && !contractSetupEnabled && (
+                    <p className="mt-4 rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-700">
+                      No contract exists for this employee yet. Click <strong>New contract</strong> to create one.
+                    </p>
+                  )}
+                </section>
+              </div>
+            </FormSection>
+          )}
 
-                          <SalaryComponentBox
-                            title="Employer contributions"
-                            addLabel="+ Add employer contribution"
-                            emptyText="No employer contribution added."
-                            components={applicableSalaryComponents.filter(
-                              (component) =>
-                                component.componentType ===
-                                "EMPLOYER_CONTRIBUTION",
-                            )}
-                            values={salaryComponentValues}
-                            setValues={updateSalaryComponentValues}
-                          />
 
-                          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-sm lg:grid-cols-3 dark:border-slate-200 dark:bg-white dark:text-slate-900">
-                            <SalaryPreview
-                              label="Gross"
-                              value={salaryPreview.gross}
-                            />
-                            <SalaryPreview
-                              label="Deductions"
-                              value={statutorySalaryPreview.deductionsBeforeTds}
-                            />
-                            <SalaryPreview
-                              label="Net before TDS"
-                              value={statutorySalaryPreview.netBeforeTds}
-                            />
-                            <SalaryPreview
-                              label="Monthly CTC"
-                              value={statutorySalaryPreview.estimatedMonthlyCtc}
-                            />
-                            <SalaryPreview
-                              label="Annual CTC"
-                              value={statutorySalaryPreview.estimatedAnnualCtc}
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="rounded-2xl bg-slate-50 p-4 text-sm text-slate-500 dark:bg-slate-900">
-                          Existing salary history is kept unchanged.
-                        </p>
-                      )}
-                    </section>
-
-                    <section className="mt-5 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-950">
-                      <p className="mb-3 font-black text-slate-900 dark:text-white">
-                        Statutory deductions
-                      </p>
-
-                      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                        <SimpleAmountRow
-                          label="PF"
-                          value={
-                            statutoryDetails.pfApplicable
-                              ? `₹${statutorySalaryPreview.employeePf.toLocaleString(
-                                  "en-IN",
-                                  {
-                                    maximumFractionDigits: 2,
-                                  },
-                                )}`
-                              : "Not applicable"
-                          }
-                        />
-
-                        <SimpleAmountRow
-                          label="ESI"
-                          value={
-                            !statutoryDetails.esiApplicable
-                              ? "Not applicable"
-                              : statutorySalaryPreview.esiEligible
-                                ? `₹${statutorySalaryPreview.employeeEsi.toLocaleString(
-                                    "en-IN",
-                                    {
-                                      maximumFractionDigits: 2,
-                                    },
-                                  )}`
-                                : "Not eligible"
-                          }
-                        />
-
-                        <SimpleAmountRow
-                          label="TDS"
-                          value={
-                            selectedTaxRegime
-                              ? selectedTaxRegime.name
-                              : "Select regime"
-                          }
-                        />
-
-                        <SimpleAmountRow
-                          label="Cess"
-                          value={
-                            selectedTaxRegime
-                              ? `${selectedTaxRegime.cessRate}%`
-                              : "—"
-                          }
-                        />
-                      </div>
-                    </section>
-
-                    <section className="mt-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
-                      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="font-black text-slate-900 dark:text-white">
-                            Employee Contract
-                          </p>
-                          <p className="mt-1 text-xs text-slate-500">
-                            {editing
-                              ? "Create a new contract or edit an existing contract for this employee."
-                              : "Create the first contract together with the employee and salary setup."}
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          className={
-                            contractSetupEnabled
-                              ? "btn-secondary"
-                              : "btn-primary"
-                          }
-                          onClick={() => {
-                            if (contractSetupEnabled) {
-                              setContractSetupEnabled(false);
-                              resetContractEditor();
-                            } else {
-                              resetContractEditor();
-                              setContractSetupEnabled(true);
-                            }
-                          }}
-                        >
-                          {contractSetupEnabled
-                            ? "Cancel contract"
-                            : editing
-                              ? "+ New contract"
-                              : "+ Configure contract"}
-                        </button>
-                      </div>
-
-                      {contractSetupEnabled && (
-                        <div className="grid gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-900 sm:grid-cols-2">
-                          <TextField
-                            label="Contract reference"
-                            value={
-                              editingContractId
-                                ? (employeeContracts.find(
-                                    (row) => row.id === editingContractId,
-                                  )?.contractCode ?? "")
-                                : "Auto generated on save"
-                            }
-                            disabled
-                            onChange={() => undefined}
-                          />
-                          <SelectField
-                            label="Contract type *"
-                            value={contractType}
-                            onChange={setContractType}
-                            options={[
-                              { value: "PERMANENT", label: "Permanent" },
-                              { value: "FIXED_TERM", label: "Fixed term" },
-                              { value: "PROBATION", label: "Probation" },
-                              { value: "INTERN", label: "Intern" },
-                              { value: "CONSULTANT", label: "Consultant" },
-                              { value: "TEMPORARY", label: "Temporary" },
-                            ]}
-                          />
-                          <SelectField
-                            label="Contract status *"
-                            value={contractStatus}
-                            onChange={setContractStatus}
-                            options={[
-                              { value: "ACTIVE", label: "Active" },
-                              { value: "DRAFT", label: "Draft" },
-                              { value: "INACTIVE", label: "Inactive" },
-                              { value: "EXPIRED", label: "Expired" },
-                              { value: "TERMINATED", label: "Terminated" },
-                            ]}
-                          />
-                          <SelectField
-                            label="Wage type"
-                            value={contractWageType}
-                            onChange={(value) =>
-                              setContractWageType(
-                                value as "MONTHLY" | "DAILY" | "HOURLY",
-                              )
-                            }
-                            options={[
-                              { value: "MONTHLY", label: "Monthly" },
-                              { value: "DAILY", label: "Daily" },
-                              { value: "HOURLY", label: "Hourly" },
-                            ]}
-                          />
-                          <SelectField
-                            label="Daily calculation"
-                            value={contractDailyCalculationMethod}
-                            onChange={(value) =>
-                              setContractDailyCalculationMethod(
-                                value as
-                                  "WORKING_DAYS" | "CALENDAR_DAYS" | "FIXED_30",
-                              )
-                            }
-                            options={[
-                              { value: "WORKING_DAYS", label: "Working days" },
-                              {
-                                value: "CALENDAR_DAYS",
-                                label: "Calendar days",
-                              },
-                              { value: "FIXED_30", label: "Fixed 30 days" },
-                            ]}
-                          />
-                          {contractDailyCalculationMethod ===
-                            "WORKING_DAYS" && (
-                            <TextField
-                              label="Working days / month"
-                              type="number"
-                              value={contractWorkingDaysPerMonth}
-                              onChange={setContractWorkingDaysPerMonth}
-                            />
-                          )}
-                          <TextField
-                            label="Hours / day"
-                            type="number"
-                            value={contractHoursPerDay}
-                            onChange={setContractHoursPerDay}
-                          />
-                          <TextField
-                            label="Start date *"
-                            type="date"
-                            value={contractStartDate}
-                            onChange={setContractStartDate}
-                          />
-                          <TextField
-                            label="End date"
-                            type="date"
-                            value={contractEndDate}
-                            onChange={setContractEndDate}
-                          />
-                          <label className="sm:col-span-2">
-                            <span className="label">Notes</span>
-                            <textarea
-                              className="input min-h-24 w-full resize-y"
-                              value={contractNotes}
-                              onChange={(event) =>
-                                setContractNotes(event.target.value)
-                              }
-                              placeholder="Probation terms, notice terms, renewal note, or other contract details"
-                            />
-                          </label>
-
-                          <label className="sm:col-span-2">
-                            <span className="label">
-                              Contract file (optional)
-                            </span>
-                            <input
-                              className="input"
-                              type="file"
-                              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
-                              onChange={(event) =>
-                                setContractFile(event.target.files?.[0] ?? null)
-                              }
-                            />
-                            <span className="mt-1 block text-xs text-slate-500">
-                              Optional. You can save the contract without
-                              uploading a file.
-                            </span>
-                          </label>
-
-                          <div className="sm:col-span-2 rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-800 dark:border-violet-900/50 dark:bg-violet-950/30 dark:text-violet-200">
-                            The contract will be linked automatically to the
-                            salary revision saved from this form. Contract code
-                            is generated by the backend.
-                          </div>
-                        </div>
-                      )}
-
-                      {editing && employeeContracts.length > 0 && (
-                        <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-                          <table className="w-full min-w-[640px] text-sm">
-                            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500 dark:bg-slate-900">
-                              <tr>
-                                <th className="px-4 py-3">Contract</th>
-                                <th className="px-4 py-3">Type</th>
-                                <th className="px-4 py-3">Period</th>
-                                <th className="px-4 py-3">Status</th>
-                                <th className="px-4 py-3 text-right">
-                                  Actions
-                                </th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {employeeContracts.map((contract) => (
-                                <tr
-                                  key={contract.id}
-                                  className="border-t border-slate-100 dark:border-slate-800"
-                                >
-                                  <td className="px-4 py-3 font-semibold">
-                                    {contract.contractCode}
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    {contract.contractType.replaceAll("_", " ")}
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    {contract.startDate} →{" "}
-                                    {contract.endDate || "Open"}
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    {contract.status}
-                                  </td>
-                                  <td className="px-4 py-3">
-                                    <div className="flex justify-end gap-2">
-                                      <button
-                                        type="button"
-                                        className="btn-secondary px-3 py-2 text-xs"
-                                        disabled={contractActionBusy}
-                                        onClick={() => editContract(contract)}
-                                      >
-                                        Edit
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="btn-secondary px-3 py-2 text-xs"
-                                        disabled={contractActionBusy}
-                                        onClick={() =>
-                                          void toggleContractStatus(contract)
-                                        }
-                                      >
-                                        {contract.status === "ACTIVE"
-                                          ? "Deactivate"
-                                          : "Activate"}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="btn-secondary px-3 py-2 text-xs text-rose-600"
-                                        disabled={contractActionBusy}
-                                        onClick={() =>
-                                          setContractToDelete(contract)
-                                        }
-                                      >
-                                        Delete
-                                      </button>
-                                    </div>
-                                  </td>
-                                </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-
-                      {editing &&
-                        employeeContracts.length === 0 &&
-                        !contractSetupEnabled && (
-                          <p className="mt-4 rounded-2xl border border-dashed border-slate-300 p-4 text-sm text-slate-500 dark:border-slate-700">
-                            No contract exists for this employee yet. Click{" "}
-                            <strong>New contract</strong> to create one.
-                          </p>
-                        )}
-                    </section>
-                  </div>
-                </FormSection>
-              )}
             </div>
           )}
 
@@ -4864,17 +4569,12 @@ export default function EmployeeFormPage() {
                       <select
                         className="select"
                         value={selectedTaxRegimeId || ""}
-                        onChange={(event) =>
-                          setSelectedTaxRegimeId(Number(event.target.value))
-                        }
+                        onChange={(event) => setSelectedTaxRegimeId(Number(event.target.value))}
                         disabled={!taxConfiguration}
                       >
                         <option value="">Select tax regime</option>
                         {(taxConfiguration?.regimes ?? [])
-                          .filter(
-                            (regime) =>
-                              regime.status.toUpperCase() === "ACTIVE",
-                          )
+                          .filter((regime) => regime.status.toUpperCase() === "ACTIVE")
                           .map((regime) => (
                             <option key={regime.id} value={regime.id}>
                               {regime.name}
@@ -4885,16 +4585,12 @@ export default function EmployeeFormPage() {
                   </div>
 
                   <p className="mt-4 text-sm text-slate-500">
-                    These values are used for TDS projection only. Current
-                    salary, allowances and CTC stay in Salary & Contract. Upload
-                    Form 16 or previous payslips from the Documents tab when
-                    required.
+                    These values are used for TDS projection only. Current salary, allowances and CTC stay in Salary & Contract.
+                    Upload Form 16 or previous payslips from the Documents tab when required.
                   </p>
                 </FormSection>
               ) : (
-                <p className="text-sm text-slate-500">
-                  Previous income information is available to HR/Admin.
-                </p>
+                <p className="text-sm text-slate-500">Previous income information is available to HR/Admin.</p>
               )}
             </div>
           )}
@@ -4902,181 +4598,60 @@ export default function EmployeeFormPage() {
           {renderAllSections && activeTab === "DOCUMENTS" && (
             <div>
               {canManageSensitive && (
-                <FormSection
-                  number="8"
-                  title="Employee documents"
-                  description="JPG, PNG, PDF, DOC and DOCX only · Max 1 MB per file"
-                  icon={<FileText size={19} />}
-                >
+                <FormSection number="8" title="Employee documents" description="JPG, PNG, PDF, DOC and DOCX only · Max 1 MB per file" icon={<FileText size={19} />}>
                   {editing && employeeDocuments.length > 0 && (
                     <div className="mb-5 grid gap-3 md:grid-cols-2">
                       {employeeDocuments.map((item) => (
-                        <div
-                          key={item.id}
-                          className="rounded-xl border border-slate-200 p-3 dark:border-slate-700"
-                        >
-                          <p className="font-semibold">
-                            {item.documentName || item.documentType}
-                          </p>
-                          <p className="text-xs text-slate-500">
-                            {item.documentNumber
-                              ? `Number: ${item.documentNumber} · `
-                              : ""}
-                            {item.fileName}
-                          </p>
+                        <div key={item.id} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                          <p className="font-semibold">{item.documentName || item.documentType}</p>
+                          <p className="text-xs text-slate-500">{item.documentNumber ? `Number: ${item.documentNumber} · ` : ""}{item.fileName}</p>
                           <div className="mt-2 flex gap-2">
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() =>
-                                void documentService.download(
-                                  item.id,
-                                  item.fileName,
-                                )
-                              }
-                            >
-                              <Download size={14} /> Download
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              onClick={() => setDocumentToDelete(item)}
-                            >
-                              <Trash2 size={14} /> Delete
-                            </button>
+                            <button type="button" className="btn-secondary" onClick={() => void documentService.download(item.id, item.fileName)}><Download size={14} /> Download</button>
+                            <button type="button" className="btn-secondary" onClick={() => setDocumentToDelete(item)}><Trash2 size={14} /> Delete</button>
                           </div>
                         </div>
                       ))}
                     </div>
                   )}
                   <div className="space-y-3">
-                    {[
-                      ...DOCUMENT_ROWS.map((row) => ({
-                        ...row,
-                        custom: false,
-                      })),
-                      ...pendingDocuments
-                        .filter(
-                          (row) =>
-                            row.documentName.startsWith("Marksheet: ") ||
-                            row.documentName.startsWith("Document: "),
-                        )
-                        .map((row) => ({
-                          code: row.key,
-                          name: row.documentName,
-                          custom: true,
-                        })),
+                    {[...DOCUMENT_ROWS.map((row) => ({...row, custom: false})),
+                      ...pendingDocuments.filter((row) => row.documentName.startsWith("Marksheet: ") || row.documentName.startsWith("Document: ")).map((row) => ({code: row.key, name: row.documentName, custom: true}))
                     ].map((row) => {
-                      const type = documentTypes.find(
-                        (type) =>
-                          type.code === (row.custom ? "OTHER" : row.code) &&
-                          type.status === "ACTIVE",
-                      );
-                      const draft = pendingDocuments.find((doc) =>
-                        row.custom
-                          ? doc.key === row.code
-                          : doc.documentName === row.name,
-                      );
-                      const updateRow = (
-                        field: keyof Omit<PendingDocument, "key">,
-                        value: number | string | File | null,
-                      ) => {
-                        if (draft)
-                          updatePendingDocument(draft.key, field, value);
-                        else if (type)
-                          setPendingDocuments((docs) => [
-                            ...docs,
-                            {
-                              ...emptyDocument(row.name, type.id),
-                              [field]: value,
-                            },
-                          ]);
+                      const type = documentTypes.find((type) => type.code === (row.custom ? "OTHER" : row.code) && type.status === "ACTIVE");
+                      const draft = pendingDocuments.find((doc) => row.custom ? doc.key === row.code : doc.documentName === row.name);
+                      const updateRow = (field: keyof Omit<PendingDocument, "key">, value: number | string | File | null) => {
+                        if (draft) updatePendingDocument(draft.key, field, value);
+                        else if (type) setPendingDocuments((docs) => [...docs, {...emptyDocument(row.name, type.id), [field]: value}]);
                       };
                       return (
-                        <div
-                          key={row.code}
-                          className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-700 dark:bg-slate-800/40"
-                        >
+                        <div key={row.code} className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 dark:border-slate-700 dark:bg-slate-800/40">
                           <div className="mb-2 flex items-center justify-between">
                             <strong className="text-sm">{row.name}</strong>
-                            {row.custom && (
-                              <button
-                                type="button"
-                                className="icon-button text-rose-600"
-                                aria-label="Remove custom document"
-                                onClick={() =>
-                                  draft && removePendingDocument(draft.key)
-                                }
-                              >
-                                <Trash2 size={15} />
-                              </button>
-                            )}
+                            {row.custom && <button type="button" className="icon-button text-rose-600" aria-label="Remove custom document" onClick={() => draft && removePendingDocument(draft.key)}><Trash2 size={15}/></button>}
                           </div>
                           <div className="grid gap-3 md:grid-cols-2">
-                            <label>
-                              <span className="label">
-                                Document / Certificate Number
-                              </span>
-                              <input
-                                className="input"
-                                value={draft?.documentNumber ?? ""}
-                                onChange={(e) =>
-                                  updateRow("documentNumber", e.target.value)
-                                }
-                                placeholder="Enter document number (optional)"
-                                disabled={!type}
-                              />
+                            <label><span className="label">Document / Certificate Number</span>
+                              <input className="input" value={draft?.documentNumber ?? ""} onChange={(e) => updateRow("documentNumber", e.target.value)} placeholder="Enter document number (optional)" disabled={!type}/>
                             </label>
                             <label className="block">
-                              <span className="label">
-                                Upload file (max 1 MB)
-                              </span>
-                              <span
-                                className={`relative mt-1 flex min-h-[76px] items-center gap-3 rounded-xl border border-dashed px-4 py-3 transition ${type ? "cursor-pointer border-violet-300 bg-violet-50/40 hover:border-violet-500 dark:border-violet-700 dark:bg-violet-950/20" : "cursor-not-allowed border-slate-200 opacity-60 dark:border-slate-700"}`}
-                              >
-                                <FileUp
-                                  size={23}
-                                  className="shrink-0 text-violet-600 dark:text-violet-300"
-                                  aria-hidden="true"
-                                />
+                              <span className="label">Upload file (max 1 MB)</span>
+                              <span className={`relative mt-1 flex min-h-[76px] items-center gap-3 rounded-xl border border-dashed px-4 py-3 transition ${type ? "cursor-pointer border-violet-300 bg-violet-50/40 hover:border-violet-500 dark:border-violet-700 dark:bg-violet-950/20" : "cursor-not-allowed border-slate-200 opacity-60 dark:border-slate-700"}`}>
+                                <FileUp size={23} className="shrink-0 text-violet-600 dark:text-violet-300" aria-hidden="true" />
                                 <span className="min-w-0 text-sm text-slate-700 dark:text-slate-200">
-                                  {draft?.file
-                                    ? draft.file.name
-                                    : "Choose a document to upload"}
-                                  <span className="mt-1 block text-xs text-slate-500">
-                                    PDF, JPG, PNG, DOC or DOCX
-                                  </span>
+                                  {draft?.file ? draft.file.name : "Choose a document to upload"}
+                                  <span className="mt-1 block text-xs text-slate-500">PDF, JPG, PNG, DOC or DOCX</span>
                                 </span>
-                                <input
-                                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                                  type="file"
-                                  aria-label={`Upload ${row.name}`}
-                                  accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
-                                  disabled={!type}
-                                  onChange={(e) => {
-                                    const file = e.target.files?.[0] ?? null;
-                                    if (
-                                      file &&
-                                      (!DOCUMENT_EXTENSIONS.test(file.name) ||
-                                        file.size > DOCUMENT_MAX_BYTES ||
-                                        file.size === 0)
-                                    ) {
-                                      e.target.value = "";
-                                      window.alert(
-                                        "Only JPG, PNG, PDF, DOC or DOCX files up to 1 MB are allowed.",
-                                      );
-                                      return;
-                                    }
-                                    updateRow("file", file);
-                                  }}
-                                />
+                                <input className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed" type="file" aria-label={`Upload ${row.name}`} accept=".jpg,.jpeg,.png,.pdf,.doc,.docx" disabled={!type} onChange={(e) => {
+                                  const file = e.target.files?.[0] ?? null;
+                                  if (file && (!DOCUMENT_EXTENSIONS.test(file.name) || file.size > DOCUMENT_MAX_BYTES || file.size === 0)) {
+                                    e.target.value = "";
+                                    window.alert("Only JPG, PNG, PDF, DOC or DOCX files up to 1 MB are allowed.");
+                                    return;
+                                  }
+                                  updateRow("file", file);
+                                }}/>
                               </span>
-                              {!type && (
-                                <span className="block text-xs text-rose-600">
-                                  Document type unavailable; contact the
-                                  administrator.
-                                </span>
-                              )}
+                              {!type && <span className="block text-xs text-rose-600">Document type unavailable; contact the administrator.</span>}
                             </label>
                           </div>
                         </div>
@@ -5084,43 +4659,12 @@ export default function EmployeeFormPage() {
                     })}
                   </div>
                   <div className="mt-5 rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-                    <p className="mb-3 font-semibold">
-                      Add Custom Marksheet / Document
-                    </p>
+                    <p className="mb-3 font-semibold">Add Custom Marksheet / Document</p>
                     <div className="grid gap-3 md:grid-cols-3">
-                      <label>
-                        <span className="label">Category</span>
-                        <select
-                          className="select"
-                          value={customDocumentCategory}
-                          onChange={(e) =>
-                            setCustomDocumentCategory(e.target.value)
-                          }
-                        >
-                          <option value="MARKSHEET">Custom Marksheet</option>
-                          <option value="DOCUMENT">Custom Document</option>
-                        </select>
-                      </label>
-                      <label className="md:col-span-2">
-                        <span className="label">Custom name</span>
-                        <input
-                          className="input"
-                          value={customDocumentName}
-                          onChange={(e) =>
-                            setCustomDocumentName(e.target.value)
-                          }
-                          placeholder="e.g. Diploma Semester 1, Experience Letter"
-                        />
-                      </label>
+                      <label><span className="label">Category</span><select className="select" value={customDocumentCategory} onChange={(e) => setCustomDocumentCategory(e.target.value)}><option value="MARKSHEET">Custom Marksheet</option><option value="DOCUMENT">Custom Document</option></select></label>
+                      <label className="md:col-span-2"><span className="label">Custom name</span><input className="input" value={customDocumentName} onChange={(e) => setCustomDocumentName(e.target.value)} placeholder="e.g. Diploma Semester 1, Experience Letter"/></label>
                     </div>
-                    <button
-                      type="button"
-                      className="btn-secondary mt-3"
-                      disabled={!customDocumentName.trim()}
-                      onClick={addCustomDocument}
-                    >
-                      <Plus size={15} /> Add to list
-                    </button>
+                    <button type="button" className="btn-secondary mt-3" disabled={!customDocumentName.trim()} onClick={addCustomDocument}><Plus size={15}/> Add to list</button>
                   </div>
                 </FormSection>
               )}
@@ -5136,7 +4680,7 @@ export default function EmployeeFormPage() {
               ? "Update salary & contract"
               : editing
                 ? "Update employee"
-                : `Employee registration · Section ${employeeFormTabs.findIndex((tab) => tab.value === activeTab) + 1} of ${employeeFormTabs.length}`}
+                : `Employee registration · Section ${employeeFormTabs.findIndex(tab => tab.value === activeTab) + 1} of ${employeeFormTabs.length}`}
           </p>
 
           <p className="text-xs text-slate-500">
@@ -5144,7 +4688,7 @@ export default function EmployeeFormPage() {
               ? "Only salary and contract changes will be saved."
               : editing
                 ? "Save changes to employee details, salary and contract."
-                : `${completedDraftTabs.length} of ${employeeFormTabs.length} sections saved. Use Save & Next to continue.`}
+                : `${completedDraftTabs.length} of ${employeeFormTabs.length} sections saved. Use Save & Exit to resume from Employees later.`}
           </p>
         </div>
 
@@ -5154,11 +4698,9 @@ export default function EmployeeFormPage() {
               type="button"
               className="btn-secondary"
               disabled={draftBusy || saving}
-              onClick={() => {
-                void saveEmployeeDraft(false, false, true);
-              }}
+              onClick={() => { void saveEmployeeDraft(false, false, true); }}
             >
-              <FileText size={16} /> Save Draft & Exit
+              <FileText size={16} /> Save & Exit
             </button>
           )}
           <Link
@@ -5175,24 +4717,12 @@ export default function EmployeeFormPage() {
           </Link>
 
           <button
-            type={
-              !editing &&
-              !payrollContractMode &&
-              activeTab !== employeeFormTabs[employeeFormTabs.length - 1].value
-                ? "button"
-                : "submit"
-            }
+            type={!editing && !payrollContractMode && activeTab !== employeeFormTabs[employeeFormTabs.length - 1].value ? "button" : "submit"}
             disabled={saving || (!editing && !payrollContractMode && draftBusy)}
             className="btn-primary"
-            onClick={
-              !editing &&
-              !payrollContractMode &&
-              activeTab !== employeeFormTabs[employeeFormTabs.length - 1].value
-                ? () => {
-                    void saveEmployeeDraft(true, true);
-                  }
-                : undefined
-            }
+            onClick={!editing && !payrollContractMode && activeTab !== employeeFormTabs[employeeFormTabs.length - 1].value
+              ? () => { void saveEmployeeDraft(true, true); }
+              : undefined}
           >
             <Save size={16} />
             {saving || (!editing && !payrollContractMode && draftBusy)
@@ -5201,8 +4731,7 @@ export default function EmployeeFormPage() {
                 ? "Save & Close"
                 : editing
                   ? "Save employee"
-                  : activeTab ===
-                      employeeFormTabs[employeeFormTabs.length - 1].value
+                  : activeTab === employeeFormTabs[employeeFormTabs.length - 1].value
                     ? "Finish Registration"
                     : "Save & Next"}
           </button>
@@ -5684,7 +5213,9 @@ function SalaryComponentBox({
 
                 <label className="block">
                   <span className="mb-1 flex items-center justify-between gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <span>{percentageResult ? "Rate" : "Amount"}</span>
+                    <span>
+                      {percentageResult ? "Rate" : "Amount"}
+                    </span>
 
                     <span className="text-slate-400">
                       {percentageResult
@@ -5731,7 +5262,13 @@ function salaryCurrencyLabel(component: SalaryComponent) {
       : "Amount";
 }
 
-function SimpleAmountRow({ label, value }: { label: string; value: string }) {
+function SimpleAmountRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
   return (
     <div className="flex items-center justify-between rounded-lg border border-slate-200 p-3 text-sm dark:border-slate-800">
       <span className="font-medium text-slate-700 dark:text-slate-200">
@@ -5818,6 +5355,7 @@ function NumberField({
   );
 }
 
+
 /**
  * Searchable PT State field. Saves the existing two-letter state code
  * (e.g. KA), not the displayed state name. No backend changes required.
@@ -5838,20 +5376,13 @@ function SearchablePtStateField({
   const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
-  const [placement, setPlacement] = useState({
-    top: 0,
-    left: 0,
-    width: 0,
-    maxHeight: 340,
-  });
+  const [placement, setPlacement] = useState({ top: 0, left: 0, width: 0, maxHeight: 340 });
 
   const selected = options.find((option) => option.value === value);
   const filtered = options
     .filter((option) => Boolean(option.value))
     .filter((option) =>
-      `${option.label} ${option.value}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      `${option.label} ${option.value}`.toLowerCase().includes(query.trim().toLowerCase()),
     );
 
   // Position the floating list outside the scrollable form and fixed footer.
@@ -5865,9 +5396,7 @@ function SearchablePtStateField({
     const upwards = roomBelow < 280 && roomAbove > roomBelow;
     const available = Math.max(80, (upwards ? roomAbove : roomBelow) - gap);
     const maxHeight = Math.min(340, available);
-    const top = upwards
-      ? Math.max(8, rect.top - gap - maxHeight)
-      : rect.bottom + gap;
+    const top = upwards ? Math.max(8, rect.top - gap - maxHeight) : rect.bottom + gap;
     setPlacement({ top, left: rect.left, width: rect.width, maxHeight });
   };
 
@@ -5885,9 +5414,7 @@ function SearchablePtStateField({
 
   useEffect(() => {
     if (!opened) return;
-    listRef.current
-      ?.querySelector(`[data-pt-index="${highlightIndex}"]`)
-      ?.scrollIntoView({ block: "nearest" });
+    listRef.current?.querySelector(`[data-pt-index="${highlightIndex}"]`)?.scrollIntoView({ block: "nearest" });
   }, [highlightIndex, opened]);
 
   const choose = (code: string) => {
@@ -5899,9 +5426,7 @@ function SearchablePtStateField({
 
   return (
     <div className="min-w-0">
-      <label htmlFor="employee-pt-state" className="label">
-        {label}
-      </label>
+      <label htmlFor="employee-pt-state" className="label">{label}</label>
       <div className="relative">
         <input
           ref={inputRef}
@@ -5917,7 +5442,7 @@ function SearchablePtStateField({
           data-1p-ignore="true"
           spellCheck={false}
           className="input w-full pr-9"
-          value={opened ? query : (selected?.label ?? "")}
+          value={opened ? query : selected?.label ?? ""}
           placeholder="Search PT state (e.g. Karnataka or KA)"
           onFocus={() => {
             setQuery("");
@@ -5941,10 +5466,7 @@ function SearchablePtStateField({
             } else if (event.key === "ArrowDown") {
               event.preventDefault();
               if (!opened) setOpened(true);
-              else
-                setHighlightIndex((index) =>
-                  Math.min(index + 1, filtered.length - 1),
-                );
+              else setHighlightIndex((index) => Math.min(index + 1, filtered.length - 1));
             } else if (event.key === "ArrowUp" && opened) {
               event.preventDefault();
               setHighlightIndex((index) => Math.max(index - 1, 0));
@@ -5961,59 +5483,47 @@ function SearchablePtStateField({
             className="absolute right-2 top-1/2 -translate-y-1/2 px-2 text-slate-500 hover:text-slate-900 dark:hover:text-white"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => choose("")}
-          >
-            ×
-          </button>
+          >×</button>
         )}
       </div>
-      {opened &&
-        createPortal(
-          <div
-            ref={listRef}
-            id="employee-pt-state-options"
-            role="listbox"
-            style={{
-              position: "fixed",
-              top: placement.top,
-              left: placement.left,
-              width: placement.width,
-              maxHeight: placement.maxHeight,
-              zIndex: 99999,
-              overflowY: "auto",
-              overscrollBehavior: "contain",
-            }}
-            className="rounded-xl border border-slate-200 bg-white p-1 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
-            onMouseDown={(event) => event.preventDefault()}
-          >
-            {filtered.length === 0 ? (
-              <div className="px-3 py-2 text-sm text-slate-500">
-                No matching state or union territory
-              </div>
-            ) : (
-              filtered.map((option, index) => (
-                <button
-                  key={option.value}
-                  data-pt-index={index}
-                  type="button"
-                  role="option"
-                  aria-selected={option.value === value}
-                  onClick={() => choose(option.value)}
-                  className={`block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800 ${
-                    index === highlightIndex
-                      ? "bg-slate-100 dark:bg-slate-800"
-                      : ""
-                  }`}
-                >
-                  {option.label}{" "}
-                  <span className="text-xs text-slate-400">
-                    ({option.value})
-                  </span>
-                </button>
-              ))
-            )}
-          </div>,
-          document.body,
-        )}
+      {opened && createPortal(
+        <div
+          ref={listRef}
+          id="employee-pt-state-options"
+          role="listbox"
+          style={{
+            position: "fixed",
+            top: placement.top,
+            left: placement.left,
+            width: placement.width,
+            maxHeight: placement.maxHeight,
+            zIndex: 99999,
+            overflowY: "auto",
+            overscrollBehavior: "contain",
+          }}
+          className="rounded-xl border border-slate-200 bg-white p-1 shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+          onMouseDown={(event) => event.preventDefault()}
+        >
+          {filtered.length === 0 ? (
+            <div className="px-3 py-2 text-sm text-slate-500">No matching state or union territory</div>
+          ) : filtered.map((option, index) => (
+            <button
+              key={option.value}
+              data-pt-index={index}
+              type="button"
+              role="option"
+              aria-selected={option.value === value}
+              onClick={() => choose(option.value)}
+              className={`block w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:text-white dark:hover:bg-slate-800 ${
+                index === highlightIndex ? "bg-slate-100 dark:bg-slate-800" : ""
+              }`}
+            >
+              {option.label} <span className="text-xs text-slate-400">({option.value})</span>
+            </button>
+          ))}
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

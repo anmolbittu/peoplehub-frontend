@@ -1,0 +1,8 @@
+import {useEffect,useState} from "react";
+import {scopedAccessService as api,type DelegatedTarget} from "../services/scopedAccessService";
+export default function MyDelegationsPage(){
+ const [rows,setRows]=useState<DelegatedTarget[]>([]);const [message,setMessage]=useState("");const [busy,setBusy]=useState(false);
+ useEffect(()=>{let alive=true;api.mine().then(r=>{if(alive)setRows(r);}).catch(()=>{if(alive)setMessage("No accessible delegation or access denied.");});return()=>{alive=false;};},[]);
+ async function decide(row:DelegatedTarget,decision:"ALLOW"|"DENY"){setBusy(true);try{await api.decide(row,decision);setRows(await api.mine());setMessage("Staged override saved.");}catch{setMessage("Rejected. Check delegation expiry, configured scope, or reload after concurrent changes.");}finally{setBusy(false);}}
+ return <section className="space-y-4"><h2 className="text-xl font-semibold">My delegated access</h2><p className="text-sm">Manage only explicitly delegated membership permissions. Changes are staged.</p>{message&&<p role="status">{message}</p>}<div className="overflow-auto rounded border"><table className="w-full text-sm"><thead><tr><th>Membership ID</th><th>Permission</th><th>Expiry (UTC)</th><th>Override</th><th>Actions</th></tr></thead><tbody>{rows.map(r=><tr key={`${r.targetId}-${r.permission}`}><td>{r.targetId}</td><td>{r.permission}</td><td>{r.expiresAt}</td><td>{r.decision}</td><td><button className="px-2 text-violet-700" disabled={busy} onClick={()=>void decide(r,"ALLOW")}>Allow</button><button className="px-2 text-red-700" disabled={busy} onClick={()=>void decide(r,"DENY")}>Deny</button></td></tr>)}</tbody></table>{!rows.length&&<p className="p-3">No active delegations.</p>}</div></section>;
+}

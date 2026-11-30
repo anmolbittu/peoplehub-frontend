@@ -3,7 +3,14 @@ import {
   workflowService,
   type IssueWorkflowContext,
 } from "../../services/workflowService";
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import "../../styles/work-management.css";
 import type { FormEvent } from "react";
 import {
   Link,
@@ -19,6 +26,7 @@ import {
   MessageSquare,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import {
   workManagementApi as work,
@@ -37,6 +45,49 @@ import IssueQuickMenu from "./IssueQuickMenu";
 const PRIORITIES = ["LOW", "NORMAL", "HIGH", "URGENT", "IMMEDIATE"];
 const input =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm dark:bg-slate-900 dark:text-white";
+// Route-backed native dialog: browser focus trapping and keyboard dismissal.
+function IssueFormDialog({
+  children,
+  title,
+  busy,
+  onClose,
+}: {
+  children: ReactNode;
+  title: string;
+  busy: boolean;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.open) el.showModal();
+    return () => {
+      if (el?.open) el.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="ph-work ph-work-form-dialog"
+      aria-label={title}
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) onClose();
+      }}
+    >
+      <button
+        type="button"
+        aria-label="Close issue form"
+        className="ph-work-dialog-close"
+        disabled={busy}
+        onClick={onClose}
+      >
+        <X size={18} />
+      </button>
+      {children}
+    </dialog>
+  );
+}
 export function IssueCreatePage() {
   const { project, projectId } = useProjectWorkspace();
   const navigate = useNavigate();
@@ -55,9 +106,9 @@ export function IssueCreatePage() {
   const [creation, setCreation] = useState<IssueWorkflowContext | null>(null);
   const [transitionNote, setTransitionNote] = useState("");
   useEffect(() => {
+    setCreation(null);
     if (!trackerId) return;
     let active = true;
-    setCreation(null);
     workflowService
       .creation(projectId, trackerId, initialStatus || undefined)
       .then((data) => {
@@ -96,6 +147,7 @@ export function IssueCreatePage() {
     creation?.fields[key] === "REQUIRED";
   async function create(e: FormEvent) {
     e.preventDefault();
+    if (saving || !creation || !initialStatus || !trackerId) return;
     setSaving(true);
     setError("");
     try {
@@ -121,213 +173,234 @@ export function IssueCreatePage() {
     }
   }
   return (
-    <section className="card max-w-5xl space-y-5 p-5">
-      <div>
-        <Link
-          to="../"
-          relative="path"
-          className="inline-flex items-center gap-1 text-sm text-violet-700"
-        >
-          <ArrowLeft size={15} /> Back to issues
-        </Link>
-        <h2 className="mt-2 text-2xl font-bold">New issue</h2>
-        <p className="text-sm text-slate-500">Project: {project.projectName}</p>
-      </div>
-      {error && <PanelError text={error} />}
-      <form className="space-y-4" onSubmit={create}>
-        <label className="block text-sm font-semibold">
-          Target version
-          <select
-            className={input}
-            value={versionId}
-            required={creationRequired("version_id")}
-            onChange={(e) => setVersionId(e.target.value)}
+    <IssueFormDialog
+      title="New issue"
+      busy={saving}
+      onClose={() => navigate(`/projects/${projectId}/issues`)}
+    >
+      <section className="ph-work-issue-form space-y-3">
+        <div>
+          <Link
+            to="../"
+            relative="path"
+            className="inline-flex items-center gap-1 text-sm text-violet-700"
           >
-            <option value="">No target version</option>
-            {versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm font-semibold">
-          Initial status *
-          <select
-            className={input}
-            required
-            value={initialStatus || ""}
-            onChange={(e) => setInitialStatus(Number(e.target.value))}
-          >
-            <option value="">Select permitted status</option>
-            {creation?.statuses.map((status) => (
-              <option key={status.id} value={status.id}>
-                {status.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        {creation?.noteRequired && (
+            <ArrowLeft size={15} /> Back to issues
+          </Link>
+          <h2 className="mt-2 text-2xl font-bold">New issue</h2>
+          <p className="text-sm text-slate-500">
+            Project: {project.projectName}
+          </p>
+        </div>
+        {error && <PanelError text={error} />}
+        <form className="ph-work-form-grid" onSubmit={create}>
           <label className="block text-sm font-semibold">
-            Workflow note *
-            <textarea
-              className={input}
-              required
-              maxLength={5000}
-              value={transitionNote}
-              onChange={(e) => setTransitionNote(e.target.value)}
-            />
-          </label>
-        )}
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm font-semibold">
-            Tracker *
+            Target version
             <select
-              required
               className={input}
-              value={trackerId || ""}
+              value={versionId}
+              required={creationRequired("version_id")}
+              onChange={(e) => setVersionId(e.target.value)}
+            >
+              <option value="">No target version</option>
+              {versions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm font-semibold">
+            Initial status *
+            <select
+              className={input}
+              required
+              value={initialStatus || ""}
               onChange={(e) => {
-                setInitialStatus(0);
-                setTrackerId(Number(e.target.value));
+                setCreation(null);
+                setInitialStatus(Number(e.target.value));
               }}
             >
-              <option value="">Select tracker</option>
-              {trackers.map((t) => (
-                <option value={t.id} key={t.id}>
-                  {t.label}
+              <option value="">Select permitted status</option>
+              {creation?.statuses.map((status) => (
+                <option key={status.id} value={status.id}>
+                  {status.label}
                 </option>
               ))}
             </select>
           </label>
-          <label className="text-sm font-semibold">
-            Priority *
-            <select
+          {creation?.noteRequired && (
+            <label className="block text-sm font-semibold">
+              Workflow note *
+              <textarea
+                className={input}
+                required
+                maxLength={5000}
+                value={transitionNote}
+                onChange={(e) => setTransitionNote(e.target.value)}
+              />
+            </label>
+          )}
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-sm font-semibold">
+              Tracker *
+              <select
+                required
+                className={input}
+                value={trackerId || ""}
+                onChange={(e) => {
+                  setCreation(null);
+                  setInitialStatus(0);
+                  setTrackerId(Number(e.target.value));
+                }}
+              >
+                <option value="">Select tracker</option>
+                {trackers.map((t) => (
+                  <option value={t.id} key={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-semibold">
+              Priority *
+              <select
+                className={input}
+                value={priority}
+                onChange={(e) => setPriority(e.target.value)}
+              >
+                {PRIORITIES.map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <label className="block text-sm font-semibold">
+            Subject *
+            <input
+              required
+              maxLength={240}
               className={input}
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-            >
-              {PRIORITIES.map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-            </select>
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder="Briefly describe the issue"
+            />
           </label>
-        </div>
-        <label className="block text-sm font-semibold">
-          Subject *
-          <input
-            required
-            maxLength={240}
-            className={input}
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
-            placeholder="Briefly describe the issue"
-          />
-        </label>
-        <label className="block text-sm font-semibold">
-          Description
-          <textarea
-            rows={8}
-            className={input}
-            required={creationRequired("description")}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Steps, expected result, acceptance criteria or notes"
-          />
-        </label>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm font-semibold">
-            Assigned to
-            <select
+          <label className="block text-sm font-semibold">
+            Description
+            <textarea
+              rows={4}
               className={input}
-              required={
-                creation?.assigneeRequired ||
-                creationRequired("assignee_employee_id")
+              required={creationRequired("description")}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Steps, expected result, acceptance criteria or notes"
+            />
+          </label>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-sm font-semibold">
+              Assigned to
+              <select
+                className={input}
+                required={
+                  creation?.assigneeRequired ||
+                  creationRequired("assignee_employee_id")
+                }
+                value={assignee}
+                onChange={(e) => setAssignee(e.target.value)}
+              >
+                <option value="">Unassigned</option>
+                {(creation?.assignees || []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name || `Employee #${m.id}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm font-semibold">
+              Start date
+              <input
+                type="date"
+                className={input}
+                required={creationRequired("start_date")}
+                value={start}
+                onChange={(e) => setStart(e.target.value)}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Due date
+              <input
+                type="date"
+                min={start || undefined}
+                className={input}
+                required={creationRequired("due_date")}
+                value={due}
+                onChange={(e) => setDue(e.target.value)}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Estimated hours
+              <input
+                type="number"
+                min="0"
+                step="0.25"
+                className={input}
+                required={creationRequired("estimated_hours")}
+                value={estimate}
+                onChange={(e) => setEstimate(e.target.value)}
+              />
+            </label>
+            <label className="text-sm font-semibold">
+              Parent Issue ID (optional)
+              <input
+                type="number"
+                min="1"
+                className={input}
+                required={creationRequired("parent_issue_id")}
+                value={parent}
+                readOnly={Boolean(searchParams.get("parentIssueId"))}
+                onChange={(e) => setParent(e.target.value)}
+              />
+              <span className="mt-1 block text-xs font-normal text-slate-500">
+                Leave empty for a main issue. To create a sub-issue, enter the
+                existing parent issue number, or open that issue and use Actions
+                → Add Sub-Issue (the ID fills automatically).
+              </span>
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">
+            Available statuses and required fields follow the configured
+            workflow. Add attachments and comments after creating the issue.
+          </p>
+          <div className="ph-work-form-actions">
+            <button
+              type="submit"
+              disabled={
+                saving ||
+                !creation ||
+                !initialStatus ||
+                !trackerId ||
+                !subject.trim()
               }
-              value={assignee}
-              onChange={(e) => setAssignee(e.target.value)}
+              className="btn btn-primary"
             >
-              <option value="">Unassigned</option>
-              {(creation?.assignees || []).map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name || `Employee #${m.id}`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm font-semibold">
-            Start date
-            <input
-              type="date"
-              className={input}
-              required={creationRequired("start_date")}
-              value={start}
-              onChange={(e) => setStart(e.target.value)}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            Due date
-            <input
-              type="date"
-              min={start || undefined}
-              className={input}
-              required={creationRequired("due_date")}
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            Estimated hours
-            <input
-              type="number"
-              min="0"
-              step="0.25"
-              className={input}
-              required={creationRequired("estimated_hours")}
-              value={estimate}
-              onChange={(e) => setEstimate(e.target.value)}
-            />
-          </label>
-          <label className="text-sm font-semibold">
-            Parent Issue ID (optional)
-            <input
-              type="number"
-              min="1"
-              className={input}
-              required={creationRequired("parent_issue_id")}
-              value={parent}
-              readOnly={Boolean(searchParams.get("parentIssueId"))}
-              onChange={(e) => setParent(e.target.value)}
-            />
-            <span className="mt-1 block text-xs font-normal text-slate-500">
-              Leave empty for a main issue. To create a sub-issue, enter the
-              existing parent issue number, or open that issue and use Actions →
-              Add Sub-Issue (the ID fills automatically).
-            </span>
-          </label>
-        </div>
-        <p className="text-xs text-slate-500">
-          The first status is New. Later status changes follow the company's
-          workflow rules. Add attachments and comments after creating the issue.
-        </p>
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={saving || !trackerId || !subject.trim()}
-            className="btn btn-primary"
-          >
-            <Plus size={16} />
-            {saving ? "Creating…" : "Create issue"}
-          </button>
-          <Link className="btn btn-secondary" to="../" relative="path">
-            Cancel
-          </Link>
-        </div>
-      </form>
-    </section>
+              <Plus size={16} />
+              {saving ? "Creating…" : "Create issue"}
+            </button>
+            <Link className="btn btn-secondary" to="../" relative="path">
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </section>
+    </IssueFormDialog>
   );
 }
 
 export function IssueDetailPage() {
+  const [activityTab, setActivityTab] = useState<"comments" | "time" | "files">(
+    "comments",
+  );
   const { project, projectId } = useProjectWorkspace();
   const navigate = useNavigate();
   const { issueId } = useParams<{ issueId: string }>();
@@ -418,8 +491,8 @@ export function IssueDetailPage() {
     (x) => x.employeeId === issue.assignee_employee_id,
   );
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="ph-work ph-work-issue-detail space-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <nav
             aria-label="Issue breadcrumb"
@@ -445,15 +518,24 @@ export function IssueDetailPage() {
             {project.projectName} · Updated {dateText(issue.updated_at)}
           </p>
         </div>
-        <IssueQuickMenu
-          issueId={id}
-          projectId={projectId}
-          canEdit
-          onChanged={() => {
-            void reload();
-          }}
-          onDeleted={() => navigate("../", { relative: "path", replace: true })}
-        />
+        <div className="flex items-center gap-2">
+          {issue.can_edit && (
+            <Link className="btn btn-secondary" to="edit">
+              Edit
+            </Link>
+          )}
+          <IssueQuickMenu
+            issueId={id}
+            projectId={projectId}
+            canEdit={issue.can_edit}
+            onChanged={() => {
+              void reload();
+            }}
+            onDeleted={() =>
+              navigate("../", { relative: "path", replace: true })
+            }
+          />
+        </div>
       </div>
       {error && <PanelError text={error} />}
       <section className="card space-y-4 p-5" aria-label="Issue summary">
@@ -518,7 +600,7 @@ export function IssueDetailPage() {
           )}
         </div>
       </section>
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_290px]">
+      <div className="grid gap-3 items-start xl:grid-cols-[minmax(0,1fr)_290px]">
         <div className="space-y-4">
           <section className="card space-y-3 p-5">
             <h3 className="text-lg font-bold">Description</h3>
@@ -561,7 +643,32 @@ export function IssueDetailPage() {
               <p className="text-sm text-slate-500">No sub-issues yet.</p>
             )}
           </section>
-          <section id="issue-feedback" className="card space-y-4 p-5">
+          <div
+            className="ph-work-switch ph-work-detail-tabs"
+            aria-label="Issue activity"
+          >
+            {(
+              [
+                ["comments", "Comments"],
+                ["time", "Time entries"],
+                ["files", "Attachments"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={activityTab === key}
+                onClick={() => setActivityTab(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <section
+            hidden={activityTab !== "comments"}
+            id="issue-feedback"
+            className="card space-y-3 p-4"
+          >
             <h3 className="flex items-center gap-2 text-lg font-bold">
               <MessageSquare size={18} /> Activity & Feedback ({comments.length}
               )
@@ -613,7 +720,10 @@ export function IssueDetailPage() {
               </button>
             </form>
           </section>
-          <section className="card space-y-3 p-5">
+          <section
+            hidden={activityTab !== "time"}
+            className="card space-y-3 p-4"
+          >
             <h3 className="flex items-center gap-2 text-lg font-bold">
               <Clock3 size={18} /> Spent time
             </h3>
@@ -693,7 +803,10 @@ export function IssueDetailPage() {
               </div>
             </form>
           </section>
-          <section className="card space-y-3 p-5">
+          <section
+            hidden={activityTab !== "files"}
+            className="card space-y-3 p-4"
+          >
             <h3 className="text-lg font-bold">Attachments ({files.length})</h3>
             {files.map((f) => (
               <div
@@ -832,184 +945,194 @@ export function IssueEditPage() {
   const permission = (key: string) => ({
     disabled:
       busy || !issue.can_edit || issue.field_rules?.[key] === "READ_ONLY",
-    required: issue.field_rules?.[key] === "REQUIRED",
+    required: key === "subject" || issue.field_rules?.[key] === "REQUIRED",
   });
   return (
-    <section className="card max-w-5xl space-y-4 p-5">
-      <Link to="../" relative="path" className="text-sm text-violet-700">
-        ← Back to issue
-      </Link>
-      <h2 className="text-2xl font-bold">Edit issue #{id}</h2>
-      {error && <PanelError text={error} />}
-      <form className="space-y-4" onSubmit={submit}>
-        <label className="block text-sm font-semibold">
-          Target version
-          <select
-            className={input}
-            {...permission("version_id")}
-            value={issue.version_id ?? ""}
-            onChange={(e) =>
-              field(
-                "version_id",
-                e.target.value ? Number(e.target.value) : null,
-              )
-            }
-          >
-            <option value="">No target version</option>
-            {issue.version_id &&
-              !versions.some((v) => v.id === issue.version_id) && (
-                <option value={issue.version_id}>
-                  Version #{issue.version_id}
-                </option>
-              )}
-            {versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block text-sm">
-          Subject *
-          <input
-            required
-            maxLength={240}
-            className={input}
-            {...permission("subject")}
-            value={issue.subject}
-            onChange={(e) => field("subject", e.target.value)}
-          />
-        </label>
-        <label className="block text-sm">
-          Description
-          <textarea
-            rows={7}
-            className={input}
-            {...permission("description")}
-            value={issue.description || ""}
-            onChange={(e) => field("description", e.target.value)}
-          />
-        </label>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm">
-            Priority
+    <IssueFormDialog
+      title={`Edit issue #${id}`}
+      busy={busy}
+      onClose={() => navigate(`/projects/${projectId}/issues/${id}`)}
+    >
+      <section className="ph-work-issue-form space-y-3">
+        <Link to="../" relative="path" className="text-sm text-violet-700">
+          ← Back to issue
+        </Link>
+        <h2 className="text-2xl font-bold">Edit issue #{id}</h2>
+        {error && <PanelError text={error} />}
+        <form className="ph-work-form-grid" onSubmit={submit}>
+          <label className="block text-sm font-semibold">
+            Target version
             <select
               className={input}
-              {...permission("priority")}
-              value={issue.priority}
-              onChange={(e) => field("priority", e.target.value)}
-            >
-              {PRIORITIES.map((x) => (
-                <option key={x}>{x}</option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            Assignee
-            <select
-              className={input}
-              {...permission("assignee_employee_id")}
-              value={issue.assignee_employee_id ?? ""}
+              {...permission("version_id")}
+              value={issue.version_id ?? ""}
               onChange={(e) =>
                 field(
-                  "assignee_employee_id",
+                  "version_id",
                   e.target.value ? Number(e.target.value) : null,
                 )
               }
             >
-              <option value="">Unassigned</option>
-              {(project.members || []).map((m) => (
-                <option key={m.employeeId} value={m.employeeId}>
-                  {m.employeeName || `Employee #${m.employeeId}`}
+              <option value="">No target version</option>
+              {issue.version_id &&
+                !versions.some((v) => v.id === issue.version_id) && (
+                  <option value={issue.version_id}>
+                    Version #{issue.version_id}
+                  </option>
+                )}
+              {versions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
                 </option>
               ))}
             </select>
           </label>
-          <label className="text-sm">
-            Parent Issue ID (optional)
+          <label className="block text-sm">
+            Subject *
             <input
-              type="number"
-              min="1"
+              maxLength={240}
               className={input}
-              {...permission("parent_issue_id")}
-              value={issue.parent_issue_id ?? ""}
-              onChange={(e) =>
-                field(
-                  "parent_issue_id",
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-            />
-            <span className="mt-1 block text-xs text-slate-500">
-              Enter an issue number from this same project, or leave empty for a
-              main issue.
-            </span>
-          </label>
-          <label className="text-sm">
-            Start date
-            <input
-              {...permission("start_date")}
-              type="date"
-              className={input}
-              value={
-                dateText(issue.start_date) === "—"
-                  ? ""
-                  : dateText(issue.start_date)
-              }
-              onChange={(e) => field("start_date", e.target.value || null)}
+              {...permission("subject")}
+              value={issue.subject}
+              onChange={(e) => field("subject", e.target.value)}
             />
           </label>
-          <label className="text-sm">
-            Due date
-            <input
-              {...permission("due_date")}
-              type="date"
+          <label className="block text-sm">
+            Description
+            <textarea
+              rows={4}
               className={input}
-              value={
-                dateText(issue.due_date) === "—" ? "" : dateText(issue.due_date)
-              }
-              onChange={(e) => field("due_date", e.target.value || null)}
+              {...permission("description")}
+              value={issue.description || ""}
+              onChange={(e) => field("description", e.target.value)}
             />
           </label>
-          <label className="text-sm">
-            Estimated hours
-            <input
-              type="number"
-              min="0"
-              step="0.25"
-              className={input}
-              {...permission("estimated_hours")}
-              value={issue.estimated_hours ?? ""}
-              onChange={(e) =>
-                field(
-                  "estimated_hours",
-                  e.target.value ? Number(e.target.value) : null,
-                )
-              }
-            />
-          </label>
-          <label className="text-sm">
-            % completed
-            <input
-              type="number"
-              min="0"
-              max="100"
-              className={input}
-              {...permission("done_percent")}
-              value={issue.done_percent || 0}
-              onChange={(e) => field("done_percent", Number(e.target.value))}
-            />
-          </label>
-        </div>
-        <div className="flex gap-3">
-          <button className="btn btn-primary" disabled={busy}>
-            {busy ? "Saving…" : "Save changes"}
-          </button>
-          <Link className="btn btn-secondary" to="../" relative="path">
-            Cancel
-          </Link>
-        </div>
-      </form>
-    </section>
+          <div className="grid gap-3 md:grid-cols-2">
+            <label className="text-sm">
+              Priority
+              <select
+                className={input}
+                {...permission("priority")}
+                value={issue.priority}
+                onChange={(e) => field("priority", e.target.value)}
+              >
+                {PRIORITIES.map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Assignee
+              <select
+                className={input}
+                {...permission("assignee_employee_id")}
+                value={issue.assignee_employee_id ?? ""}
+                onChange={(e) =>
+                  field(
+                    "assignee_employee_id",
+                    e.target.value ? Number(e.target.value) : null,
+                  )
+                }
+              >
+                <option value="">Unassigned</option>
+                {(project.members || []).map((m) => (
+                  <option key={m.employeeId} value={m.employeeId}>
+                    {m.employeeName || `Employee #${m.employeeId}`}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-sm">
+              Parent Issue ID (optional)
+              <input
+                type="number"
+                min="1"
+                className={input}
+                {...permission("parent_issue_id")}
+                value={issue.parent_issue_id ?? ""}
+                onChange={(e) =>
+                  field(
+                    "parent_issue_id",
+                    e.target.value ? Number(e.target.value) : null,
+                  )
+                }
+              />
+              <span className="mt-1 block text-xs text-slate-500">
+                Enter an issue number from this same project, or leave empty for
+                a main issue.
+              </span>
+            </label>
+            <label className="text-sm">
+              Start date
+              <input
+                {...permission("start_date")}
+                type="date"
+                className={input}
+                value={
+                  dateText(issue.start_date) === "—"
+                    ? ""
+                    : dateText(issue.start_date)
+                }
+                onChange={(e) => field("start_date", e.target.value || null)}
+              />
+            </label>
+            <label className="text-sm">
+              Due date
+              <input
+                {...permission("due_date")}
+                type="date"
+                className={input}
+                value={
+                  dateText(issue.due_date) === "—"
+                    ? ""
+                    : dateText(issue.due_date)
+                }
+                onChange={(e) => field("due_date", e.target.value || null)}
+              />
+            </label>
+            <label className="text-sm">
+              Estimated hours
+              <input
+                type="number"
+                min="0"
+                step="0.25"
+                className={input}
+                {...permission("estimated_hours")}
+                value={issue.estimated_hours ?? ""}
+                onChange={(e) =>
+                  field(
+                    "estimated_hours",
+                    e.target.value ? Number(e.target.value) : null,
+                  )
+                }
+              />
+            </label>
+            <label className="text-sm">
+              % completed
+              <input
+                type="number"
+                min="0"
+                max="100"
+                className={input}
+                {...permission("done_percent")}
+                value={issue.done_percent || 0}
+                onChange={(e) => field("done_percent", Number(e.target.value))}
+              />
+            </label>
+          </div>
+          <div className="ph-work-form-actions">
+            <button
+              className="btn btn-primary"
+              disabled={busy || !issue.can_edit}
+            >
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+            <Link className="btn btn-secondary" to="../" relative="path">
+              Cancel
+            </Link>
+          </div>
+        </form>
+      </section>
+    </IssueFormDialog>
   );
 }

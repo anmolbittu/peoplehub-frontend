@@ -214,6 +214,10 @@ export const employeeService = {
     await api.delete(`/employees/${id}`);
   },
 
+  async unarchive(id: number) {
+    return employeeService.changeStatus(id, "UNARCHIVE");
+  },
+
   // ============================================================
   // PROFILE PHOTO
   // ============================================================

@@ -1,3 +1,4 @@
+import "../../styles/work-management.css";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import WorkflowSettingsPanel from "./WorkflowSettingsPanel";
@@ -11,6 +12,7 @@ import { PanelError, message } from "./workUi";
 const input =
   "mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2";
 export default function WorkAdministrationPage() {
+  const [section, setSection] = useState<"workflow" | "masters">("workflow");
   const [projects, setProjects] = useState<Project[]>([]);
   const [projectId, setProjectId] = useState(0);
   const [trackers, setTrackers] = useState<WorkOption[]>([]);
@@ -61,10 +63,10 @@ export default function WorkAdministrationPage() {
     }
   }
   return (
-    <div className="page-shell space-y-5">
+    <div className="page-shell ph-work ph-work-admin space-y-3">
       <div>
         <p className="text-sm text-slate-500">Work Management</p>
-        <h1 className="text-2xl font-bold">Work administration</h1>
+        <h1 className="text-2xl font-bold">Workflow</h1>
         <p className="text-sm text-slate-500">
           Manage company trackers, issue statuses and role-based transitions.
         </p>
@@ -75,110 +77,130 @@ export default function WorkAdministrationPage() {
           {notice}
         </p>
       )}
-      <div className="card space-y-3 p-5">
-        <label className="block max-w-xl text-sm font-semibold">
-          Select a project to load company configuration
-          <select
-            className={input}
-            value={projectId}
-            onChange={(e) => setProjectId(Number(e.target.value))}
-          >
-            <option value={0}>Select a project</option>
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.projectName}
-              </option>
-            ))}
-          </select>
-        </label>
-        <p className="text-xs text-slate-500">
-          Tracker and status definitions are company-wide. Workflow changes
-          require company Admin permissions.
-        </p>
+      <div className="ph-work-switch" aria-label="Workflow administration">
+        <button
+          type="button"
+          aria-pressed={section === "workflow"}
+          onClick={() => setSection("workflow")}
+        >
+          Workflow rules
+        </button>
+        <button
+          type="button"
+          aria-pressed={section === "masters"}
+          onClick={() => setSection("masters")}
+        >
+          Trackers & statuses
+        </button>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="card space-y-3 p-5">
-          <h2 className="font-bold">Trackers</h2>
-          <p className="text-sm text-slate-500">
-            {trackers.map((t) => t.label).join(" · ") ||
-              "No trackers configured"}
+      <div hidden={section !== "masters"} className="space-y-3">
+        <div className="card space-y-3 p-4">
+          <label className="block max-w-xl text-sm font-semibold">
+            Select a project to load company configuration
+            <select
+              className={input}
+              value={projectId}
+              onChange={(e) => setProjectId(Number(e.target.value))}
+            >
+              <option value={0}>Select a project</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.projectName}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-xs text-slate-500">
+            Tracker and status definitions are company-wide. Workflow changes
+            require company Admin permissions.
           </p>
-          <form
-            className="space-y-2"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void apply(async () => {
-                await api.addTracker(trackerCode.toUpperCase(), trackerLabel);
-                setTrackerCode("");
-                setTrackerLabel("");
-              });
-            }}
-          >
-            <input
-              className={input}
-              required
-              placeholder="Code e.g. SECURITY"
-              value={trackerCode}
-              onChange={(e) => setTrackerCode(e.target.value)}
-            />
-            <input
-              className={input}
-              required
-              placeholder="Display name"
-              value={trackerLabel}
-              onChange={(e) => setTrackerLabel(e.target.value)}
-            />
-            <button className="btn btn-primary">Add tracker</button>
-          </form>
-        </section>
-        <section className="card space-y-3 p-5">
-          <h2 className="font-bold">Issue statuses</h2>
-          <p className="text-sm text-slate-500">
-            {statuses.map((s) => s.label).join(" · ") ||
-              "No statuses configured"}
-          </p>
-          <form
-            className="space-y-2"
-            onSubmit={(e: FormEvent) => {
-              e.preventDefault();
-              void apply(async () => {
-                await api.addStatus(
-                  statusCode.toUpperCase(),
-                  statusLabel,
-                  closed,
-                );
-                setStatusCode("");
-                setStatusLabel("");
-              });
-            }}
-          >
-            <input
-              className={input}
-              required
-              placeholder="Code e.g. BLOCKED"
-              value={statusCode}
-              onChange={(e) => setStatusCode(e.target.value)}
-            />
-            <input
-              className={input}
-              required
-              placeholder="Display name"
-              value={statusLabel}
-              onChange={(e) => setStatusLabel(e.target.value)}
-            />
-            <label className="flex gap-2 text-sm">
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <section className="card space-y-3 p-5">
+            <h2 className="font-bold">Trackers</h2>
+            <p className="text-sm text-slate-500">
+              {trackers.map((t) => t.label).join(" · ") ||
+                "No trackers configured"}
+            </p>
+            <form
+              className="space-y-2"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                void apply(async () => {
+                  await api.addTracker(trackerCode.toUpperCase(), trackerLabel);
+                  setTrackerCode("");
+                  setTrackerLabel("");
+                });
+              }}
+            >
               <input
-                type="checkbox"
-                checked={closed}
-                onChange={(e) => setClosed(e.target.checked)}
-              />{" "}
-              Closed status
-            </label>
-            <button className="btn btn-primary">Add status</button>
-          </form>
-        </section>
+                className={input}
+                required
+                placeholder="Code e.g. SECURITY"
+                value={trackerCode}
+                onChange={(e) => setTrackerCode(e.target.value)}
+              />
+              <input
+                className={input}
+                required
+                placeholder="Display name"
+                value={trackerLabel}
+                onChange={(e) => setTrackerLabel(e.target.value)}
+              />
+              <button className="btn btn-primary">Add tracker</button>
+            </form>
+          </section>
+          <section className="card space-y-3 p-5">
+            <h2 className="font-bold">Issue statuses</h2>
+            <p className="text-sm text-slate-500">
+              {statuses.map((s) => s.label).join(" · ") ||
+                "No statuses configured"}
+            </p>
+            <form
+              className="space-y-2"
+              onSubmit={(e: FormEvent) => {
+                e.preventDefault();
+                void apply(async () => {
+                  await api.addStatus(
+                    statusCode.toUpperCase(),
+                    statusLabel,
+                    closed,
+                  );
+                  setStatusCode("");
+                  setStatusLabel("");
+                });
+              }}
+            >
+              <input
+                className={input}
+                required
+                placeholder="Code e.g. BLOCKED"
+                value={statusCode}
+                onChange={(e) => setStatusCode(e.target.value)}
+              />
+              <input
+                className={input}
+                required
+                placeholder="Display name"
+                value={statusLabel}
+                onChange={(e) => setStatusLabel(e.target.value)}
+              />
+              <label className="flex gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={closed}
+                  onChange={(e) => setClosed(e.target.checked)}
+                />{" "}
+                Closed status
+              </label>
+              <button className="btn btn-primary">Add status</button>
+            </form>
+          </section>
+        </div>
       </div>
-      <WorkflowSettingsPanel />
+      <div hidden={section !== "workflow"}>
+        <WorkflowSettingsPanel />
+      </div>
     </div>
   );
 }

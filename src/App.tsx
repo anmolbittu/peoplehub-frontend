@@ -26,7 +26,9 @@ import BankAccountsPage from "./pages/BankAccountsPage";
 import ChangePasswordPage from "./pages/ChangePasswordPage";
 import ContractsPage from "./pages/ContractsPage";
 import DashboardPage from "./pages/DashboardPage";
+import MyDelegationsPage from "./pages/MyDelegationsPage";
 import DepartmentsPage from "./pages/DepartmentsPage";
+import OrganizationChartPage from "./pages/OrganizationChartPage";
 import DesignationsPage from "./pages/DesignationsPage";
 import JobRolesPage from "./pages/JobRolesPage";
 import EmployeeFormPage from "./pages/EmployeeFormPage";
@@ -46,6 +48,8 @@ import LoginPage from "./pages/LoginPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import NotificationsPage from "./pages/NotificationsPage";
 import PayrollPage from "./pages/PayrollPage";
+import ScopedEmployeeDirectoryPage from "./pages/ScopedEmployeeDirectoryPage";
+import PayrollDashboardPage from "./pages/PayrollDashboardPage";
 import MyPayslipsPage from "./pages/MyPayslipsPage";
 import PayrollSettingsPage from "./pages/PayrollSettingsPage";
 import PerformancePage from "./pages/PerformancePage";
@@ -125,6 +129,8 @@ export default function App() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="my-delegations" element={<MyDelegationsPage />} />
+        <Route path="scoped-directory" element={<ScopedEmployeeDirectoryPage />} />
         <Route
           path="settings/user-permissions"
           element={
@@ -188,36 +194,24 @@ export default function App() {
             </RoleGuard>
           }
         />
+        <Route path="organization-chart" element={<RoleGuard allowedRoles={["ADMIN", "HR", "MANAGER"]}><OrganizationChartPage /></RoleGuard>} />
         <Route
           path="departments"
           element={
-            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
-              <DepartmentsPage />
-            </RoleGuard>
+            <DepartmentsPage />
           }
         />
         <Route
           path="designations"
           element={
-            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
-              <DesignationsPage />
-            </RoleGuard>
+            <DesignationsPage />
           }
         />
-        <Route
-          path="job-roles"
-          element={
-            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
-              <JobRolesPage />
-            </RoleGuard>
-          }
-        />
+        <Route path="job-roles" element={<JobRolesPage />} />
         <Route
           path="shifts"
           element={
-            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
-              <ShiftsPage />
-            </RoleGuard>
+            <ShiftsPage />
           }
         />
         <Route path="attendance" element={<AttendancePage />} />
@@ -269,12 +263,11 @@ export default function App() {
         {/* Self-service payroll is always the logged-in employee's records. */}
         <Route path="my-payslips" element={<MyPayslipsPage />} />
         {/* Company payroll remains separate and available to authorized managers only. */}
+        <Route path="payroll-dashboard" element={<PayrollDashboardPage />} />
         <Route
           path="payroll"
           element={
-            <RoleGuard allowedRoles={["ADMIN", "HR"]}>
-              <PayrollPage />
-            </RoleGuard>
+            <PayrollPage />
           }
         />
         <Route

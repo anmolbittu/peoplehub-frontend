@@ -1,5 +1,4 @@
 import {
-  CalendarCog,
   Edit3,
   Plus,
   Power,
@@ -30,6 +29,9 @@ export default function LeaveTypesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [modal, setModal] = useState(false);
+  const [query, setQuery] = useState("");
+  const visible = items.filter(i=>`${i.name} ${i.code}`.toLowerCase().includes(query.toLowerCase()));
 
   const editingItem = editingId
     ? (items.find((item) => item.id === editingId) ?? null)
@@ -54,6 +56,7 @@ export default function LeaveTypesPage() {
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyForm());
+    setModal(false);
   };
 
   const startEdit = (item: LeaveType) => {
@@ -65,7 +68,8 @@ export default function LeaveTypesPage() {
       paid: item.paid,
       status: item.status === "INACTIVE" ? "INACTIVE" : "ACTIVE",
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setError("");
+    setModal(true);
   };
 
   const submit = async (event: FormEvent) => {
@@ -133,11 +137,14 @@ export default function LeaveTypesPage() {
       <PageHeader
         title="Leave Types"
         description="Admin and HR can add, edit, activate, deactivate and safely delete Casual, Sick, Earned and other leave types. Active types appear in the employee Apply Leave form."
+        actions={<button className="btn-primary" onClick={()=>{resetForm();setError("");setModal(true);}}><Plus size={16}/>Add Leave Type</button>}
       />
 
       <ErrorAlert message={error} />
 
-      <section className="card mb-6 p-5 sm:p-6">
+      <div className="mb-3 grid grid-cols-3 gap-2">{[["Total",items.length],["Paid",items.filter(i=>i.paid).length],["Unpaid",items.filter(i=>!i.paid).length]].map(([label,value])=><div key={label} className="card min-h-[65px] rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-xl font-bold">{value}</div></div>)}</div>
+      <input className="input mb-3" placeholder="Search leave types" value={query} onChange={e=>setQuery(e.target.value)}/>
+      {modal && <div className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/50 p-4"><section role="dialog" aria-modal="true" aria-label="Leave type" className="card max-h-[90vh] w-full max-w-2xl overflow-y-auto p-5">
         <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="section-title">
@@ -148,15 +155,15 @@ export default function LeaveTypesPage() {
             </p>
           </div>
 
-          {editingId && (
-            <button type="button" className="btn-secondary" onClick={resetForm}>
-              <X size={16} /> Cancel edit
+          {(
+            <button type="button" className="btn-secondary" disabled={saving} onClick={resetForm}>
+              <X size={16} /> Cancel
             </button>
           )}
         </div>
 
-        <form onSubmit={submit}>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+        <ErrorAlert message={error}/><form onSubmit={submit}>
+          <div className="grid gap-4 md:grid-cols-2">
             <label>
               <span className="label">Leave name</span>
               <input
@@ -256,35 +263,18 @@ export default function LeaveTypesPage() {
             </button>
           </div>
         </form>
-      </section>
+      </section></div>}
 
-      <section className="card overflow-hidden">
-        <div className="border-b border-slate-200 p-5 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-2xl bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
-              <CalendarCog size={20} />
-            </div>
-            <div>
-              <h2 className="font-black text-slate-900 dark:text-white">
-                Configured leave types
-              </h2>
-              <p className="text-sm text-slate-500">
-                Deactivated leave types remain in history but cannot be selected
-                for new requests.
-              </p>
-            </div>
-          </div>
-        </div>
-
+      <section className="card min-w-0 max-w-full overflow-hidden">
         {loading ? (
           <LoadingBlock label="Loading leave types…" />
-        ) : items.length === 0 ? (
+        ) : visible.length === 0 ? (
           <EmptyState
             title="No leave types configured"
-            description="Add Casual Leave, Sick Leave, Earned Leave or your company's own leave policies above."
+            description="Add Casual Leave, Sick Leave, Earned Leave or your company's own leave policies using Add Leave Type."
           />
         ) : (
-          <div className="overflow-x-auto">
+          <div className="max-w-full overflow-x-auto">
             <table className="table min-w-[880px]">
               <thead>
                 <tr>
@@ -294,11 +284,11 @@ export default function LeaveTypesPage() {
                   <th>Pay</th>
                   <th>Status</th>
                   <th>Usage</th>
-                  <th className="text-right">Actions</th>
+                  <th className="sticky right-0 z-10 bg-slate-50 text-right dark:bg-slate-900">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {items.map((item) => (
+                {visible.map((item) => (
                   <tr key={item.id}>
                     <td className="font-black text-violet-700 dark:text-violet-300">
                       {item.code}
@@ -339,8 +329,8 @@ export default function LeaveTypesPage() {
                         {item.balanceCount ?? 0} employee balance(s)
                       </div>
                     </td>
-                    <td>
-                      <div className="flex justify-end gap-2">
+                    <td className="sticky right-0 z-[1] bg-white dark:bg-slate-900">
+                      <div className="flex flex-nowrap justify-end gap-2">
                         <button
                           type="button"
                           className="icon-button"
@@ -388,7 +378,7 @@ export default function LeaveTypesPage() {
       </section>
 
       {deleteTarget && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/50 p-4">
+        <div className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/50 p-4">
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
             <h3 className="text-lg font-black text-slate-900 dark:text-white">
               Delete {deleteTarget.name}?

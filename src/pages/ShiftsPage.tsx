@@ -9,6 +9,7 @@ import {
   Ban,
   CheckCircle2,
   Clock3,
+  MoreHorizontal,
   Pencil,
   Plus,
   Search,
@@ -49,6 +50,7 @@ function ShiftWorkspace() {
 
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [form, setForm] = useState<ShiftPayload>({ ...emptyForm });
+  const [formOpen,setFormOpen]=useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -89,11 +91,13 @@ function ShiftWorkspace() {
   }, [shifts, search, statusFilter]);
 
   function resetForm() {
+    setFormOpen(false);
     setEditingId(null);
     setForm({ ...emptyForm });
   }
 
   function beginEdit(shift: Shift) {
+    setFormOpen(true);
     setEditingId(shift.id);
     setForm({
       name: shift.name,
@@ -103,7 +107,7 @@ function ShiftWorkspace() {
     });
     setError("");
     setNotice("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
   }
 
   async function saveShift(event: FormEvent<HTMLFormElement>) {
@@ -177,7 +181,8 @@ function ShiftWorkspace() {
     <>
       <PageHeader
         title="Shifts"
-        description="Create and edit working hours and grace periods without deleting attendance history."
+        description="Manage working hours and grace periods."
+        actions={canCreate && <button type="button" className="btn-primary" onClick={()=>{resetForm();setError("");setFormOpen(true);}}><Plus size={16}/> Add Shift</button>}
       />
 
       <ErrorAlert message={error} />
@@ -191,10 +196,11 @@ function ShiftWorkspace() {
       )}
 
       <div
-        className={`grid gap-6 ${canCreate || (editingId !== null && canEdit) ? "xl:grid-cols-[380px_1fr]" : "grid-cols-1"}`}
+        className="grid grid-cols-1 gap-4"
       >
-        {(canCreate || (editingId !== null && canEdit)) && (
-          <form onSubmit={saveShift} className="card h-fit p-6">
+        {formOpen && (editingId !== null ? canEdit : canCreate) && (
+          <div className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/50 p-4" onKeyDown={e=>{if(e.key==="Escape"&&!saving)resetForm();}}>
+          <form role="dialog" aria-modal="true" aria-label={editingId!==null?"Edit Shift":"Add Shift"} onSubmit={saveShift} className="card max-h-[90vh] w-full max-w-lg overflow-y-auto p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <div className="rounded-2xl bg-cyan-50 p-3 text-cyan-600">
@@ -204,7 +210,7 @@ function ShiftWorkspace() {
                   {editingId !== null ? "Edit shift" : "Add shift"}
                 </h2>
               </div>
-              {editingId !== null && (
+              {(
                 <button
                   type="button"
                   className="btn-secondary"
@@ -216,6 +222,7 @@ function ShiftWorkspace() {
               )}
             </div>
 
+            <ErrorAlert message={error}/>
             <label className="label mt-5" htmlFor="shiftName">
               Shift name
             </label>
@@ -302,7 +309,7 @@ function ShiftWorkspace() {
                   ? "Save changes"
                   : "Add shift"}
             </button>
-          </form>
+          </form></div>
         )}
 
         <div className="min-w-0">
@@ -346,9 +353,9 @@ function ShiftWorkspace() {
               }
             />
           ) : (
-            <div className="grid content-start gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid content-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
               {visibleShifts.map((shift) => (
-                <article key={shift.id} className="card p-5">
+                <article key={shift.id} className="card p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="rounded-2xl bg-cyan-50 p-3 text-cyan-600">
@@ -364,7 +371,7 @@ function ShiftWorkspace() {
                         </div>
                       </div>
                     </div>
-                    <StatusBadge status={shift.status} />
+                    <div className="flex shrink-0 items-center gap-1"><StatusBadge status={shift.status}/>{(canEdit||canDeactivate)&&<details className="relative"><summary aria-label={`Actions for ${shift.name}`} className="icon-button cursor-pointer list-none [&::-webkit-details-marker]:hidden"><MoreHorizontal size={17}/></summary><div className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-900">{canEdit&&<button type="button" className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800" onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");beginEdit(shift);}}><Pencil size={14}/> Edit</button>}{canDeactivate&&<button type="button" className="flex w-full items-center gap-2 rounded px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800" onClick={e=>{e.currentTarget.closest("details")?.removeAttribute("open");setDeactivatingShift(shift);}}>{shift.status==="ACTIVE"?<Ban size={14}/>:<CheckCircle2 size={14}/>} {shift.status==="ACTIVE"?"Deactivate":"Activate"}</button>}</div></details>}</div>
                   </div>
 
                   <div className="mt-4 rounded-2xl bg-slate-50 p-3 text-xs font-medium text-slate-500">
@@ -374,35 +381,6 @@ function ShiftWorkspace() {
                     </b>
                   </div>
 
-                  {(canEdit || canDeactivate) && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {canEdit && (
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          onClick={() => beginEdit(shift)}
-                        >
-                          <Pencil size={15} /> Edit
-                        </button>
-                      )}
-                      {canDeactivate && (
-                        <button
-                          type="button"
-                          className="btn-secondary text-rose-600"
-                          onClick={() => setDeactivatingShift(shift)}
-                        >
-                          {shift.status === "ACTIVE" ? (
-                            <Ban size={15} />
-                          ) : (
-                            <CheckCircle2 size={15} />
-                          )}
-                          {shift.status === "ACTIVE"
-                            ? "Deactivate"
-                            : "Activate"}
-                        </button>
-                      )}
-                    </div>
-                  )}
                 </article>
               ))}
             </div>

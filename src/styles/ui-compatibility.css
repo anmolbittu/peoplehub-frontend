@@ -1,0 +1,42 @@
+/* Compatibility fixes for the enterprise workspace. No business logic changes. */
+.peoplehub-workspace .page-shell { min-width: 0; }
+.peoplehub-workspace .page-shell .input,
+.peoplehub-workspace .page-shell .select {
+  min-height: 36px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  border-radius: 10px;
+}
+.peoplehub-workspace .page-shell .input.w-auto,
+.peoplehub-workspace .page-shell .select.w-auto { width: auto; max-width: 100%; }
+.peoplehub-workspace .page-shell :is(.btn-primary,.btn-secondary,.btn-danger) {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.peoplehub-workspace .page-shell :is(.btn-primary,.btn-secondary,.btn-danger):hover {
+  transform: none;
+  box-shadow: none;
+}
+.peoplehub-workspace .page-shell .card { min-width: 0; border-radius: 16px; }
+.peoplehub-workspace .page-shell .table-shell { overflow-x: auto; }
+.peoplehub-workspace .page-shell .table th,
+.peoplehub-workspace .page-shell .table td { padding: 10px 12px; }
+.peoplehub-workspace .page-shell input[type="checkbox"] { accent-color: var(--peoplehub-primary); }
+.dark .peoplehub-workspace { background: #0f172a; color: #e2e8f0; }
+.dark .peoplehub-workspace .topbar-surface { background: #0f172a; border-color: #334155; }
+.dark .peoplehub-workspace .page-shell :is(.bg-slate-50,.bg-slate-100) { background-color: #1e293b; }
+.dark .peoplehub-workspace .page-shell :is(.border-slate-200,.border-slate-300) { border-color: #334155; }
+.dark .peoplehub-workspace .page-shell :is(.text-slate-400,.text-slate-500,.text-slate-600) { color: #a8b5c7; }
+.dark .peoplehub-workspace .page-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
+  color: #e2e8f0;
+  background-color: #0f172a;
+  border-color: #475569;
+}
+.dark .peoplehub-workspace .page-shell :is(input,textarea)::placeholder { color: #94a3b8; }
+@media (max-width: 639px) {
+  .peoplehub-workspace .page-shell { padding-left: 12px; padding-right: 12px; }
+  .peoplehub-workspace .page-shell [role="dialog"] { max-width: 100%; }
+  .peoplehub-workspace .page-shell .input.w-auto { width: 100%; }
+}

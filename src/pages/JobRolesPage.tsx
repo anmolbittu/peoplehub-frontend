@@ -1,3 +1,4 @@
+import { useWorkspaceAccess } from "../hooks/useWorkspaceAccess";
 import { Plus, X } from "lucide-react";
 import { PageHeader } from "../components/PageHeader";
 import { useSearchParams } from "react-router-dom";
@@ -8,6 +9,10 @@ import { designationService } from "../services/designationService";
 import { apiErrorMessage } from "../services/api";
 import type { Department, Designation } from "../types";
 export default function JobRolesPage() {
+  const { navigation } = useWorkspaceAccess();
+  const canCreate = navigation?.permissions["DESIGNATIONS.CREATE"] === true;
+  const canEdit = navigation?.permissions["DESIGNATIONS.EDIT"] === true;
+  const canDelete = navigation?.permissions["DESIGNATIONS.DELETE"] === true;
   const [params, setParams] = useSearchParams();
   const filterId = params.get("designationId");
   const [formOpen, setFormOpen] = useState(false);
@@ -111,7 +116,7 @@ export default function JobRolesPage() {
       <PageHeader
         title="Job Roles"
         description="Manage responsibilities linked to departments and designations."
-        actions={
+        actions={canCreate ? (
           <button
             type="button"
             className="btn-primary"
@@ -128,7 +133,7 @@ export default function JobRolesPage() {
           >
             <Plus size={16} /> Add Job Role
           </button>
-        }
+        ) : undefined}
       />
       {error && (
         <p role="alert" className="text-rose-600">
@@ -315,7 +320,7 @@ export default function JobRolesPage() {
                   <td>
                     <button
                       type="button"
-                      disabled={busy}
+                      disabled={busy || !canEdit}
                       onClick={() => {
                         setReactivate(false);
                         setEditing(r.id);
@@ -334,7 +339,7 @@ export default function JobRolesPage() {
                       <button
                         type="button"
                         className="ml-3 text-rose-600"
-                        disabled={busy}
+                        disabled={busy || !canDelete}
                         onClick={() => void deactivate(r.id)}
                       >
                         Deactivate

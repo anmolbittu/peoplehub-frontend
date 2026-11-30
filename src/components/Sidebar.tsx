@@ -11,7 +11,6 @@ import {
   Clock3,
   Database,
   FileSignature,
-  FileSpreadsheet,
   Gauge,
   GaugeCircle,
   HandCoins,
@@ -30,7 +29,8 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { useWorkspaceAccess, navigationAllowed } from "../hooks/useWorkspaceAccess";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useSelectedCompany } from "../context/SelectedCompany";
@@ -58,13 +58,14 @@ interface Group {
   defaultOpen?: boolean;
 }
 
-const allowed = (role: Role, roles?: Role[]) => !roles || roles.includes(role);
 
 // Navigation visibility only; routes and backend permissions stay configured.
 const hiddenSidebarGroups = new Set(["performance"]);
 const hiddenSidebarPaths = new Set(["/policies", "/admin/test-data"]);
 
-const mainItems: Item[] = [{ label: "Dashboard", to: "/", icon: Gauge }];
+const mainItems: Item[] = [
+  { label: "Dashboard", to: "/", icon: Gauge },
+];
 
 const groups: Group[] = [
   {
@@ -78,6 +79,8 @@ const groups: Group[] = [
         icon: UsersRound,
         roles: ["ADMIN", "HR", "MANAGER"],
       },
+      { label: "Scoped Directory", to: "/scoped-directory", icon: UsersRound },
+      { label: "Organization Chart", to: "/organization-chart", icon: UsersRound, roles: ["ADMIN", "HR", "MANAGER"] },
       {
         label: "Departments",
         to: "/departments",
@@ -90,12 +93,7 @@ const groups: Group[] = [
         icon: IdCard,
         roles: ["ADMIN", "HR"],
       },
-      {
-        label: "Job Roles",
-        to: "/job-roles",
-        icon: IdCard,
-        roles: ["ADMIN", "HR"],
-      },
+      { label: "Job Roles", to: "/job-roles", icon: IdCard, roles: ["ADMIN", "HR"] },
       { label: "Shifts", to: "/shifts", icon: Clock3, roles: ["ADMIN", "HR"] },
     ],
   },
@@ -129,12 +127,7 @@ const groups: Group[] = [
     items: [
       { label: "Projects", to: "/projects", icon: BriefcaseBusiness },
       { label: "Issues", to: "/work/issues", icon: ListTodo },
-      {
-        label: "Workflow",
-        to: "/work/admin",
-        icon: Settings2,
-        roles: ["ADMIN"],
-      },
+      { label: "Workflow", to: "/work/admin", icon: Settings2, roles: ["ADMIN"] },
     ],
   },
   {
@@ -170,6 +163,8 @@ const groups: Group[] = [
     icon: BadgeIndianRupee,
     defaultOpen: true,
     items: [
+      { label: "Dashboard", to: "/payroll-dashboard", icon: Gauge },
+      { label: "Payslips", to: "/payroll", icon: BadgeIndianRupee },
       {
         label: "Allowances",
         to: "/allowances",
@@ -186,12 +181,6 @@ const groups: Group[] = [
         label: "TDS / Income Tax",
         to: "/tax-tds",
         icon: ReceiptIndianRupee,
-        roles: ["ADMIN", "HR"],
-      },
-      {
-        label: "Payroll Runs / Payslips",
-        to: "/payroll",
-        icon: BadgeIndianRupee,
         roles: ["ADMIN", "HR"],
       },
       {
@@ -213,7 +202,7 @@ const groups: Group[] = [
     label: "Employee Services",
     icon: HandCoins,
     items: [
-      { label: "Insurance", to: "/insurance", icon: ShieldCheck },
+      {label: "Insurance", to: "/insurance", icon: ShieldCheck},
       {
         label: "Assets",
         to: "/assets",
@@ -274,18 +263,8 @@ const groups: Group[] = [
     icon: MonitorSmartphone,
     items: [
       { label: "Policies", to: "/policies", icon: BookOpenCheck },
-      {
-        label: "Permissions",
-        to: "/settings/user-permissions",
-        icon: ShieldCheck,
-        roles: ["ADMIN"],
-      },
-      {
-        label: "Employee Excel Import",
-        to: "/system/employee-import",
-        icon: FileSpreadsheet,
-        roles: ["ADMIN", "HR"],
-      },
+      { label: "Permissions", to: "/settings/user-permissions", icon: ShieldCheck, roles: ["ADMIN"] },
+      { label: "My Delegations", to: "/my-delegations", icon: ShieldCheck },
       {
         label: "Test Data / Maintenance",
         to: "/admin/test-data",
@@ -299,35 +278,27 @@ const groups: Group[] = [
 export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
   const { user, logout, accountScope } = useAuth();
   const selectedCompany = useSelectedCompany();
-  const role =
-    accountScope?.platformAdmin && selectedCompany ? "ADMIN" : user?.role;
+  const { navigation, loading, error } = useWorkspaceAccess();
+  const role = navigation?.role;
   const navigate = useNavigate();
   const location = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [manualOpen, setManualOpen] = useState<Record<string, boolean>>({});
-  if (!user || !role) return null;
+  if (!user) return null;
 
-  const visibleMain = mainItems.filter(
-    (item) => allowed(role, item.roles) && !hiddenSidebarPaths.has(item.to),
+  const visibleMain = mainItems.filter((item) =>
+    navigationAllowed(item.to, navigation, item.roles) && !hiddenSidebarPaths.has(item.to),
   );
   const visibleGroups = groups
     .filter((group) => !hiddenSidebarGroups.has(group.key))
     .map((group) => ({
       ...group,
       items: group.items.filter(
-        (item) => allowed(role, item.roles) && !hiddenSidebarPaths.has(item.to),
+        (item) => navigationAllowed(item.to, navigation, item.roles) && !hiddenSidebarPaths.has(item.to),
       ),
     }))
     .filter((group) => group.items.length);
-  const activeGroup = useMemo(
-    () =>
-      visibleGroups.find((group) =>
-        group.items.some(
-          (item) => item.to !== "/" && location.pathname.startsWith(item.to),
-        ),
-      )?.key,
-    [location.pathname, role],
-  );
+  const activeGroup = visibleGroups.find(group => group.items.some(item => item.to !== "/" && (location.pathname === item.to || location.pathname.startsWith(item.to + "/"))))?.key;
   const isOpen = (group: Group) =>
     manualOpen[group.key] ??
     (activeGroup === group.key ||
@@ -381,6 +352,8 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
           <PlatformWorkspaceSwitcher onSwitched={onClose} />
         )}
         <nav className="min-h-0 flex-1 overflow-y-auto pr-1">
+          {loading && <p className="px-3 py-2 text-xs text-slate-400">Loading authorized modules…</p>}
+          {error && <p role="alert" className="px-3 py-2 text-xs text-amber-300">Unable to verify module access. Refresh to retry.</p>}
           {visibleMain.map((item) => {
             const Icon = item.icon;
             return (
@@ -450,10 +423,7 @@ export function Sidebar({ mobileOpen, onClose }: SidebarProps) {
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-bold">{user.fullName}</div>
               <div className="truncate text-xs text-slate-400">
-                {accountScope?.platformAdmin && selectedCompany
-                  ? "SUPER ADMIN"
-                  : user.role}{" "}
-                · {user.employeeCode ?? "System"}
+                {accountScope?.platformAdmin && selectedCompany ? "SUPER ADMIN" : (role ?? user.role)} · {user.employeeCode ?? "System"}
               </div>
             </div>
           </div>

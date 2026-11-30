@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { ErrorAlert, EmptyState, LoadingBlock } from "../components/Feedback";
 import { PageHeader } from "../components/PageHeader";
-import ReportExportButton from "../components/ReportExportButton";
 import { StatusBadge } from "../components/StatusBadge";
 import { useAuth } from "../context/AuthContext";
 import { apiErrorMessage } from "../services/api";
@@ -110,7 +109,6 @@ export default function LeavePage() {
       <PageHeader
         title="My leave"
         description="Check balances, apply for time off and track manager or Admin approval."
-        actions={<ReportExportButton type="LEAVE" />}
       />
 
       <ErrorAlert message={error} />

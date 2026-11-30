@@ -11,7 +11,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ErrorAlert, LoadingBlock } from "../components/Feedback";
 import { PageHeader } from "../components/PageHeader";
-import { useAuth } from "../context/AuthContext";
+import { useWorkspaceAccess } from "../hooks/useWorkspaceAccess";
 import { apiErrorMessage } from "../services/api";
 import { holidayService } from "../services/holidayService";
 import { payrollService } from "../services/payrollService";
@@ -19,8 +19,8 @@ import type { Holiday, PayrollSetting } from "../types";
 import { shortDate } from "../utils/format";
 
 export default function PayrollSettingsPage() {
-  const { user } = useAuth();
-  const isAdmin = user?.role === "ADMIN";
+  const { navigation } = useWorkspaceAccess();
+  const isAdmin = navigation?.role === "ADMIN" && navigation.permissions["PAYROLL_SETTINGS.EDIT"] === true;
   const currentYear = new Date().getFullYear();
 
   const [setting, setSetting] = useState<PayrollSetting | null>(null);
@@ -86,7 +86,7 @@ export default function PayrollSettingsPage() {
   return (
     <div className="page-shell">
       <PageHeader
-        title="Payroll Calendar & Rules"
+        title="Payroll Settings"
         description="Configure payroll timing, shift hours, hour/day LOP, paid leave, overtime and rounding rules."
       />
 
@@ -102,15 +102,15 @@ export default function PayrollSettingsPage() {
       {loading || !setting ? (
         <LoadingBlock />
       ) : (
-        <div className="space-y-5">
-          <section className="card p-6">
+        <div className="space-y-3">
+          <section className="card p-4">
             <SectionTitle
               icon={<Settings2 size={19} />}
               title="General payroll calendar"
               description="Creation day means the day the payroll run is generated. Cutoff day is the attendance/leave cut-off."
             />
 
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <Select
                 label="Payroll frequency"
                 disabled={!isAdmin}
@@ -209,14 +209,14 @@ export default function PayrollSettingsPage() {
             </div>
           </section>
 
-          <section className="card p-6">
+          <section className="card p-4">
             <SectionTitle
               icon={<Clock3 size={19} />}
               title="Working hours & LOP"
               description="For your policy, keep 8 hours/day, use employee shift hours when available, and use Working Hours LOP."
             />
 
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               <label>
                 <span className="label">Default hours / day</span>
                 <input
@@ -334,7 +334,7 @@ export default function PayrollSettingsPage() {
             </div>
           </section>
 
-          <section className="card p-6">
+          <section className="card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <SectionTitle
                 icon={<CalendarDays size={18} />}
@@ -522,7 +522,7 @@ function ToggleCard({
 }) {
   return (
     <label className="rounded-2xl border border-slate-200 p-4 dark:border-slate-800">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-3">
         <div>
           <div className="font-bold text-slate-900 dark:text-slate-100">
             {label}

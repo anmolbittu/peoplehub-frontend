@@ -53,6 +53,12 @@ export const taxService = {
     return data;
   },
 
+  async editAccess() {
+    return (await api.get<boolean>("/tax/configuration/edit-access")).data;
+  },
+  async saveConfiguration(id: number, regime: TaxRegimePayload, slabs: TaxSlabPayload[]) {
+    return (await api.put<IndianTaxRegime>(`/tax/regimes/${id}/configuration`, {regime, slabs})).data;
+  },
   async updateRegime(id: number, payload: TaxRegimePayload) {
     const { data } = await api.put<IndianTaxRegime>(
       `/tax/regimes/${id}`,

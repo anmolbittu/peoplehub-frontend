@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from "react";
-import { ShieldCheck } from "lucide-react";
 import {
   userPermissionsService,
   type PermissionConfiguration,
   type Scope,
 } from "../services/userPermissionsService";
 
+import { applicationRoleService } from "../services/applicationRoleService";
+
 type Role = "ALL" | "HR" | "MANAGER" | "EMPLOYEE";
 
 const standardActions = ["VIEW", "CREATE", "EDIT", "DELETE", "APPROVE"];
 const blank = (): PermissionConfiguration => ({ scope: "OWN", overrides: {} });
 const input =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm";
+  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:bg-slate-900 dark:border-slate-700";
 
-export default function UserPermissionsPage() {
+export default function UserPermissionsPage({ selectedUserId, onDirtyChange }: {selectedUserId?:number; onDirtyChange?: (dirty:boolean)=>void} = {}) {
   const [options, setOptions] = useState<
     Awaited<ReturnType<typeof userPermissionsService.getOptions>>
   >({ employees: [], departments: [], designations: [] });
@@ -23,11 +24,16 @@ export default function UserPermissionsPage() {
   const [department, setDepartment] = useState("");
   const [designation, setDesignation] = useState("");
   const [role, setRole] = useState<Role>("ALL");
-  const [userId, setUserId] = useState("");
+  const [userId, setUserId] = useState(selectedUserId ? String(selectedUserId) : "");
   const [config, setConfig] = useState<PermissionConfiguration>(blank());
   const [capabilities, setCapabilities] = useState<Record<string, string[]>>(
     {},
   );
+  const [roleDefaults, setRoleDefaults] = useState<Set<string>>(new Set());
+  const [roleBlocked, setRoleBlocked] = useState<Set<string>>(new Set());
+  const [moduleSearch,setModuleSearch]=useState("");
+  const [dirty,setDirty]=useState(false);
+  useEffect(()=>{onDirtyChange?.(dirty);},[dirty,onDirtyChange]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -94,20 +100,19 @@ export default function UserPermissionsPage() {
     Promise.all([
       userPermissionsService.getUser(Number(userId)),
       userPermissionsService.getCapabilities(selectedRole),
+      applicationRoleService.builtIn(),
     ])
-      .then(([data, roleCapabilities]) => {
+      .then(([data, roleCapabilities, builtIns]) => {
         if (cancelled) return;
 
-        const allowedCodes = new Set(
-          Object.entries(roleCapabilities).flatMap(([module, available]) =>
-            available.map((action) => `${module}.${action}`),
-          ),
-        );
-        const overrides = Object.fromEntries(
-          Object.entries(data.overrides || {}).filter(([code]) =>
-            allowedCodes.has(code),
-          ),
-        ) as PermissionConfiguration["overrides"];
+        const builtIn = builtIns.find(r => r.code === selectedRole);
+        if (!builtIn) throw new Error("Role configuration unavailable");
+        const blocked = new Set<string>();
+        const editable = Object.fromEntries(Object.entries(roleCapabilities).filter(([module]) => module !== "EMPLOYEE_LEVELS"));
+        const defaults = new Set(builtIn.permissions);
+        setRoleDefaults(defaults);
+        setRoleBlocked(blocked);
+        const overrides = { ...data.overrides };
         const scope =
           selectedRole === "EMPLOYEE"
             ? "OWN"
@@ -117,7 +122,8 @@ export default function UserPermissionsPage() {
               : data.scope;
 
         setConfig({ ...data, scope, overrides });
-        setCapabilities(roleCapabilities);
+        setDirty(false);
+        setCapabilities(editable);
         setLoaded(true);
       })
       .catch(() => {
@@ -134,6 +140,7 @@ export default function UserPermissionsPage() {
 
   function selectUser(id: string) {
     if (saving || id === userId) return;
+    if (dirty && !window.confirm("Discard unsaved permission changes?")) return;
     setLoaded(false);
     setError("");
     setMessage("");
@@ -149,6 +156,7 @@ export default function UserPermissionsPage() {
     try {
       const saved = await userPermissionsService.saveUser(Number(userId), next);
       setConfig(saved);
+      setDirty(false);
       setMessage("Permissions saved");
     } catch {
       setError("Could not save permissions. Try the change again.");
@@ -157,14 +165,21 @@ export default function UserPermissionsPage() {
     }
   }
 
+  const shown = Object.entries(capabilities).filter(([m,a]) => `${m} ${a.join(" ")}`.toLowerCase().includes(moduleSearch.toLowerCase()));
+  const shownCodes = shown.flatMap(([m, actions]) => actions.map(a => `${m}.${a}`)).filter(code => !roleBlocked.has(code));
+  function checked(code: string) { return config.overrides[code] !== "DENY" && (config.overrides[code] === "ALLOW" || roleDefaults.has(code)); }
+  function setChecked(codes: string[], enabled: boolean) {
+    setConfig(old => { const overrides = {...old.overrides}; for (const code of codes) { if(roleBlocked.has(code)) continue; if (enabled === roleDefaults.has(code)) delete overrides[code]; else overrides[code] = enabled ? "ALLOW" : "DENY"; } return {...old, overrides}; });
+    setDirty(true); setMessage("");
+  }
+  function resetRole() { setConfig(old => {const overrides = {...old.overrides}; Object.entries(capabilities).forEach(([m,actions])=>actions.forEach(a=>delete overrides[`${m}.${a}`]));return {...old,overrides};});setDirty(true);setMessage(""); }
   return (
-    <div className="mx-auto max-w-7xl space-y-5 p-5">
+    <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <ShieldCheck />
         <div>
-          <h1 className="text-2xl font-bold">User Permissions</h1>
+          <h1 className="text-xl font-bold">User Permissions</h1>
           <p className="text-sm text-slate-500">
-            Configure HR and Manager access. Changes save automatically.
+            Tick to enable a permission, untick to restrict it. Additional grants are staged except enabled migrated modules. Actual access also depends on enabled modules and data scope.
           </p>
         </div>
       </div>
@@ -185,7 +200,7 @@ export default function UserPermissionsPage() {
         </p>
       )}
 
-      <section className="rounded-xl border bg-white p-5">
+      {selectedUserId==null&&<section className="card p-4">
         <h2 className="mb-3 font-semibold">Search &amp; Filter Employees</h2>
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
           <label className="text-sm">
@@ -291,13 +306,14 @@ export default function UserPermissionsPage() {
             ))}
           </select>
         </label>
-      </section>
+      </section>}
+      {selectedUserId!=null&&!selected&&!loading&&<p className="text-sm text-slate-500">No editable existing-role account matches this membership.</p>}
 
       {loading && <p role="status">Loading permissions…</p>}
 
       {selected && loaded && (
         <>
-          <section className="rounded-xl border bg-white p-5">
+          <section className="card p-4">
             <div className="font-semibold">
               {selected.name} · {selected.employeeCode} · {selected.role}
             </div>
@@ -313,7 +329,7 @@ export default function UserPermissionsPage() {
                   value={config.scope}
                   disabled={saving}
                   onChange={(event) =>
-                    void save({ ...config, scope: event.target.value as Scope })
+                    (setConfig({ ...config, scope: event.target.value as Scope }),setDirty(true))
                   }
                 >
                   <option value="OWN">Own</option>
@@ -329,8 +345,10 @@ export default function UserPermissionsPage() {
             )}
           </section>
 
-          <section className="rounded-xl border bg-white p-5">
-            <h2 className="font-semibold">Module Permissions</h2>
+          <section className="card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Module Permissions</h2><button type="button" className="btn-primary" disabled={!dirty||saving} onClick={()=>void save(config)}>{saving?"Saving…":"Save permissions"}</button></div>
+            <input className="input mt-3" value={moduleSearch} onChange={e=>setModuleSearch(e.target.value)} placeholder="Search modules or actions…"/>
+            <div className="mt-3 flex flex-wrap gap-2"><button type="button" className="btn-secondary" disabled={saving||!shownCodes.length} onClick={()=>setChecked(shownCodes,true)}>Select shown</button><button type="button" className="btn-secondary" disabled={saving||!shownCodes.length} onClick={()=>setChecked(shownCodes,false)}>Clear shown</button><button type="button" className="btn-secondary" disabled={saving} onClick={resetRole}>Reset to role defaults</button></div>
             {columns.length === 0 ? (
               <p className="mt-3 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">
                 This role has no configurable management permissions. Personal
@@ -340,7 +358,7 @@ export default function UserPermissionsPage() {
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full min-w-[850px] text-sm">
                   <thead>
-                    <tr className="border-b bg-slate-50">
+                    <tr className="border-b bg-slate-50 dark:bg-slate-800">
                       <th scope="col" className="p-3 text-left">
                         Module
                       </th>
@@ -357,58 +375,22 @@ export default function UserPermissionsPage() {
                   </thead>
                   <tbody>
                     {Object.entries(capabilities)
-                      .sort(([a], [b]) => a.localeCompare(b))
+                      .filter(([m,a])=>`${m} ${a.join(" ")}`.toLowerCase().includes(moduleSearch.toLowerCase())).sort(([a], [b]) => a.localeCompare(b))
                       .map(([module, allowed]) => (
-                        <tr key={module} className="border-b hover:bg-slate-50">
+                        <tr key={module} className="border-b hover:bg-slate-50 dark:hover:bg-slate-800/50">
                           <th scope="row" className="p-3 text-left">
                             <div className="font-medium">
                               {module.replaceAll("_", " ")}
                             </div>
-                            <button
-                              type="button"
-                              disabled={saving}
-                              className="text-xs text-indigo-600"
-                              onClick={() =>
-                                void save({
-                                  ...config,
-                                  overrides: {
-                                    ...config.overrides,
-                                    ...Object.fromEntries(
-                                      allowed.map((action) => [
-                                        `${module}.${action}`,
-                                        "ALLOW" as const,
-                                      ]),
-                                    ),
-                                  },
-                                })
-                              }
-                            >
-                              Allow All
-                            </button>
+                            <button type="button" className="text-xs text-indigo-600" disabled={saving} onClick={()=>setChecked(allowed.map(a=>`${module}.${a}`),true)}>Select module</button>
                           </th>
                           {columns.map((action) => {
                             const key = `${module}.${action}`;
                             return (
                               <td key={action} className="p-2 text-center">
                                 {allowed.includes(action) ? (
-                                  <input
-                                    type="checkbox"
-                                    aria-label={`${module.replaceAll("_", " ")} ${action.replaceAll("_", " ")}`}
-                                    className="h-4 w-4 accent-indigo-600"
-                                    checked={config.overrides[key] === "ALLOW"}
-                                    disabled={saving}
-                                    onChange={(event) =>
-                                      void save({
-                                        ...config,
-                                        overrides: {
-                                          ...config.overrides,
-                                          [key]: event.target.checked
-                                            ? "ALLOW"
-                                            : "DENY",
-                                        },
-                                      })
-                                    }
-                                  />
+                                  <input type="checkbox" className="h-4 w-4 accent-violet-600" aria-label={`${module} ${action}`} title={roleBlocked.has(key)?"Disabled by role configuration":undefined} checked={checked(key)} disabled={saving||roleBlocked.has(key)} onChange={e=>setChecked([key],e.target.checked)}/>
+
                                 ) : (
                                   <span
                                     className="text-slate-400"

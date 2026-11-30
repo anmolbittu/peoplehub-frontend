@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, Plus, Sparkles } from "lucide-react";
+import { Edit3, Plus } from "lucide-react";
 import { ErrorAlert, EmptyState, LoadingBlock } from "../components/Feedback";
 import { PageHeader } from "../components/PageHeader";
 import { useAuth } from "../context/AuthContext";
@@ -24,19 +24,29 @@ export default function HolidaysPage() {
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
 
+  const [modal,setModal] = useState(false);
+  const [year,setYear] = useState(String(new Date().getFullYear()));
+  const [query,setQuery] = useState("");
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+  const yearly = holidays.filter(h=>h.holidayDate.startsWith(year));
+  const visible = yearly.filter(h=>`${h.name} ${h.holidayType??""} ${h.description??""}`.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>a.holidayDate.localeCompare(b.holidayDate));
+  const years = [...new Set([year,String(now.getFullYear()-1),String(now.getFullYear()),String(now.getFullYear()+1),...holidays.map(h=>h.holidayDate.slice(0,4))])].sort().reverse();
   const canEdit = user?.role === "ADMIN" || user?.role === "HR";
 
   const load = useCallback(async () => {
     setLoading(true);
+    setError("");
+    setHolidays([]);
 
     try {
-      setHolidays(await holidayService.list());
+      setHolidays(await holidayService.list(Number(year)));
     } catch (exception) {
       setError(apiErrorMessage(exception));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [year]);
 
   useEffect(() => {
     void load();
@@ -52,7 +62,9 @@ export default function HolidaysPage() {
       else await holidayService.create(form);
       setForm(emptyHoliday);
       setEditingId(null);
-      await load();
+      setYear(form.holidayDate.slice(0,4));
+      setModal(false);
+      if (year === form.holidayDate.slice(0,4)) await load();
     } catch (exception) {
       setError(apiErrorMessage(exception));
     } finally {
@@ -64,7 +76,8 @@ export default function HolidaysPage() {
     <>
       <PageHeader
         title="Holiday calendar"
-        description="Public/company dates apply to everyone; optional dates must be requested and approved by each employee."
+        description="Manage company, public and optional holidays."
+        actions={canEdit && <button className="btn-primary" onClick={()=>{setForm(emptyHoliday);setEditingId(null);setError("");setModal(true);}}><Plus size={16}/>Add Holiday</button>}
       />
 
       <div className="mb-5">
@@ -75,12 +88,16 @@ export default function HolidaysPage() {
 
       <ErrorAlert message={error} />
 
-      {canEdit && (
-        <form
+      <div className="mb-3 grid grid-cols-3 gap-2">{[["Total",yearly.length],["Past",yearly.filter(h=>h.holidayDate<today).length],["Upcoming",yearly.filter(h=>h.holidayDate>=today&&h.status==="ACTIVE").length]].map(([label,value])=><div key={label} className="card min-h-[65px] rounded-lg px-3 py-2"><div className="text-xs text-slate-500">{label}</div><div className="text-xl font-bold">{value}</div></div>)}</div>
+      <div className="mb-3 flex gap-2"><input className="input" placeholder="Search holidays" value={query} onChange={e=>setQuery(e.target.value)}/><select className="select" value={year} onChange={e=>setYear(e.target.value)}>{years.map(y=><option key={y}>{y}</option>)}</select><input aria-label="Choose any year" className="input max-w-[110px]" type="number" min="1900" max="9998" value={year} onChange={e=>{if(e.target.value.length===4 && Number(e.target.value)>=1900 && Number(e.target.value)<=9998)setYear(e.target.value);}}/></div>
+      {canEdit && modal && (<div className="fixed inset-0 z-[110] grid place-items-center bg-slate-950/50 p-4">
+        <form role="dialog" aria-modal="true" aria-label="Holiday"
           onSubmit={addHoliday}
-          className="card mb-6 grid gap-3 p-5 md:grid-cols-[180px_1fr_1fr_150px_auto]"
+          className="card grid w-full max-w-lg gap-3 p-5"
         >
+          <h2 className="section-title">{editingId!==null?"Edit Holiday":"Add Holiday"}</h2><ErrorAlert message={error}/>
           <input
+            aria-label="Holiday date"
             required
             type="date"
             className="input"
@@ -137,101 +154,30 @@ export default function HolidaysPage() {
             <Plus size={16} />
             {saving ? "Saving…" : editingId !== null ? "Save Changes" : "Add"}
           </button>
-          {editingId !== null && (
+          {(
             <button
               type="button"
               className="btn-secondary"
               onClick={() => {
                 setEditingId(null);
                 setForm(emptyHoliday);
+                setModal(false);
               }}
             >
               Cancel
             </button>
           )}
-        </form>
+        </form></div>
       )}
 
       {loading ? (
         <LoadingBlock label="Loading holidays…" />
-      ) : holidays.length === 0 ? (
-        <EmptyState
-          title="No holidays configured"
-          description="HR can create company holidays from this page."
-        />
+      ) : visible.length === 0 ? (
+        <EmptyState title="No matching holidays" description="Choose another year or add a holiday." />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {holidays.map((holiday) => (
-            <article key={holiday.id} className="card p-5">
-              <div className="flex items-start gap-4">
-                <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-amber-50 text-amber-600">
-                  <Sparkles />
-                </div>
-
-                <div className="min-w-0">
-                  <div className="font-bold text-slate-900">{holiday.name}</div>
-                  <div className="mt-1 flex items-center gap-1.5 text-sm text-slate-500">
-                    <CalendarDays size={14} />
-                    {shortDate(holiday.holidayDate)}
-                  </div>
-                  <div className="mt-2 inline-flex rounded-full bg-violet-50 px-2.5 py-1 text-xs font-bold text-violet-700">
-                    {holiday.holidayType ?? "PUBLIC"}
-                  </div>
-                  <p className="mt-3 text-sm leading-6 text-slate-600">
-                    {holiday.description || "No description."}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {holiday.status}
-                  </p>
-                  {canEdit && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <button
-                        className="btn-secondary"
-                        onClick={() => {
-                          setEditingId(holiday.id);
-                          setForm({
-                            holidayDate: holiday.holidayDate,
-                            name: holiday.name,
-                            description: holiday.description ?? "",
-                            holidayType: holiday.holidayType ?? "COMPANY",
-                          });
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        disabled={saving}
-                        className="btn-secondary"
-                        onClick={async () => {
-                          setSaving(true);
-                          setError("");
-                          try {
-                            await holidayService.setStatus(
-                              holiday.id,
-                              holiday.status === "ACTIVE"
-                                ? "INACTIVE"
-                                : "ACTIVE",
-                            );
-                            await load();
-                          } catch (e) {
-                            setError(apiErrorMessage(e));
-                          } finally {
-                            setSaving(false);
-                          }
-                        }}
-                      >
-                        {holiday.status === "ACTIVE"
-                          ? "Deactivate"
-                          : "Activate"}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
+        <div className="table-shell overflow-x-auto"><table className="table min-w-[760px]"><thead><tr><th>Holiday</th><th>Date</th><th>Type</th><th>Status</th><th>Timing</th>{canEdit && <th>Actions</th>}</tr></thead><tbody>
+          {visible.map(holiday=><tr key={holiday.id}><td><div className="font-bold">{holiday.name}</div><div className="text-xs text-slate-500">{holiday.description}</div></td><td>{shortDate(holiday.holidayDate)}</td><td>{holiday.holidayType??"PUBLIC"}</td><td>{holiday.status}</td><td>{holiday.holidayDate<today?"Past":holiday.holidayDate===today?"Today":"Upcoming"}</td>{canEdit&&<td><div className="flex gap-2"><button className="icon-button" title="Edit holiday" onClick={()=>{setEditingId(holiday.id);setForm({holidayDate:holiday.holidayDate,name:holiday.name,description:holiday.description??"",holidayType:holiday.holidayType??"COMPANY"});setError("");setModal(true);}}><Edit3 size={16}/></button><button className="btn-secondary" disabled={saving} onClick={async()=>{setSaving(true);setError("");try{await holidayService.setStatus(holiday.id,holiday.status==="ACTIVE"?"INACTIVE":"ACTIVE");await load();}catch(e){setError(apiErrorMessage(e));}finally{setSaving(false);}}}>{holiday.status==="ACTIVE"?"Deactivate":"Activate"}</button></div></td>}</tr>)}
+        </tbody></table></div>
       )}
     </>
   );

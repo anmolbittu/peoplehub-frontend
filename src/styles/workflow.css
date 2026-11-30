@@ -1,0 +1,443 @@
+/* Scoped workflow styles. No changes to global PeopleHub forms or tables. */
+.ph-wf {
+  --wf-surface: #fff;
+  --wf-soft: #f8fafc;
+  --wf-line: #e2e8f0;
+  --wf-text: #0f172a;
+  --wf-muted: #64748b;
+  --wf-accent: #7c3aed;
+  --wf-tint: #f5f3ff;
+  --wf-accent-text: #6d28d9;
+  --wf-hover: #f8fafc;
+  --wf-success: #047857;
+  --wf-success-bg: #ecfdf5;
+  --wf-warning: #a16207;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--wf-line);
+  border-radius: 14px;
+  background: var(--wf-surface);
+  color: var(--wf-text);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 13px;
+}
+.dark .ph-wf {
+  --wf-surface: #111827;
+  --wf-soft: #172033;
+  --wf-line: #334155;
+  --wf-text: #e2e8f0;
+  --wf-muted: #a0aec0;
+  --wf-accent: #8b5cf6;
+  --wf-tint: #30214e;
+  --wf-accent-text: #c4b5fd;
+  --wf-hover: #1e293b;
+  --wf-success: #6ee7b7;
+  --wf-success-bg: #12352e;
+  --wf-warning: #fcd34d;
+  color-scheme: dark;
+}
+.ph-wf :is(h2, h3, p) {
+  margin: 0;
+}
+.ph-wf h2 {
+  font-size: 20px;
+  font-weight: 650;
+}
+.ph-wf h3 {
+  font-size: 14px;
+  font-weight: 650;
+}
+.ph-wf
+  :is(
+    .ph-wf-header,
+    .ph-wf-section-head,
+    .ph-wf-dialog-head,
+    .ph-wf-field-head
+  ) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ph-wf :is(.ph-wf-header, .ph-wf-section-head, .ph-wf-dialog-head) p {
+  color: var(--wf-muted);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.ph-wf .ph-wf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  padding: 12px;
+  background: var(--wf-soft);
+  border: 1px solid var(--wf-line);
+  border-radius: 10px;
+}
+.ph-wf .ph-wf-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+}
+.ph-wf-toolbar .ph-wf-control {
+  flex: 1 1 150px;
+  max-width: 280px;
+}
+.ph-wf :is(select, input:not([type="checkbox"])) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  height: auto;
+  padding: 6px 10px;
+  border: 1px solid var(--wf-line);
+  border-radius: 7px;
+  background: var(--wf-surface);
+  color: var(--wf-text);
+  box-shadow: none;
+  font-size: 13px;
+}
+.ph-wf select {
+  appearance: auto;
+  padding-right: 8px;
+}
+.ph-wf .ph-wf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto;
+  min-height: 36px;
+  height: auto;
+  padding: 7px 12px;
+  border: 1px solid var(--wf-line);
+  border-radius: 7px;
+  color: var(--wf-text);
+  background: var(--wf-surface);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+}
+.ph-wf .ph-wf-btn:hover:not(:disabled) {
+  background: var(--wf-hover);
+}
+.ph-wf .ph-wf-primary {
+  background: #7c3aed;
+  color: white;
+  border-color: #7c3aed;
+}
+.ph-wf .ph-wf-primary:hover:not(:disabled) {
+  background: #6d28d9;
+  border-color: #6d28d9;
+}
+.ph-wf :is(button, input, select):disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.ph-wf :is(button, input, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--wf-accent);
+  outline-offset: 2px;
+}
+.ph-wf .ph-wf-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ph-wf .ph-wf-context {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--wf-muted);
+  font-size: 12px;
+  flex-wrap: wrap;
+}
+.ph-wf .ph-wf-context span:first-child {
+  color: var(--wf-text);
+  font-weight: 600;
+}
+.ph-wf .ph-wf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  border-bottom: 1px solid var(--wf-line);
+}
+.ph-wf .ph-wf-tabs button {
+  background: transparent;
+  color: var(--wf-muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 9px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+}
+.ph-wf .ph-wf-tabs button[aria-pressed="true"] {
+  color: var(--wf-accent-text);
+  border-bottom-color: var(--wf-accent);
+}
+.ph-wf .ph-wf-tabs span,
+.ph-wf .ph-wf-details summary span {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--wf-muted);
+}
+.ph-wf .ph-wf-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.ph-wf .ph-wf-table-scroll {
+  overflow: auto;
+  max-width: 100%;
+  border: 1px solid var(--wf-line);
+  border-radius: 9px;
+}
+.ph-wf .ph-wf-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  table-layout: auto;
+  font-size: 13px;
+  background: var(--wf-surface);
+}
+.ph-wf .ph-wf-table :is(th, td) {
+  padding: 9px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--wf-line);
+  text-align: center;
+  color: var(--wf-text);
+  vertical-align: middle;
+  background: var(--wf-surface);
+}
+.ph-wf .ph-wf-table thead th {
+  background: var(--wf-soft);
+  color: var(--wf-muted);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: normal;
+}
+.ph-wf .ph-wf-table tr > :first-child {
+  text-align: left;
+  font-weight: 550;
+}
+.ph-wf .ph-wf-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.ph-wf .ph-wf-table tbody tr:hover > *:not(.ph-wf-cell-on, .ph-wf-diagonal) {
+  background: var(--wf-hover);
+}
+.ph-wf .ph-wf-matrix th:first-child {
+  min-width: 155px;
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--wf-line);
+}
+.ph-wf .ph-wf-matrix th:not(:first-child) {
+  min-width: 92px;
+}
+.ph-wf .ph-wf-table .ph-wf-cell-on {
+  background: var(--wf-tint);
+}
+.ph-wf .ph-wf-table .ph-wf-diagonal {
+  color: var(--wf-muted);
+  background: var(--wf-soft);
+}
+.ph-wf .ph-wf-fields th:first-child {
+  min-width: 145px;
+  width: 60%;
+}
+.ph-wf .ph-wf-fields th:not(:first-child) {
+  min-width: 90px;
+}
+.ph-wf .ph-wf-handoffs th:first-child {
+  min-width: 170px;
+}
+.ph-wf .ph-wf-handoffs select {
+  min-width: 145px;
+}
+.ph-wf .ph-wf-handoffs small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--wf-muted);
+  font-weight: 400;
+}
+.ph-wf input[type="checkbox"] {
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: var(--wf-accent);
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  min-height: 16px;
+  max-width: 16px;
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.ph-wf input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+.ph-wf .ph-wf-check-label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ph-wf .ph-wf-details {
+  border: 1px solid var(--wf-line);
+  border-radius: 9px;
+  min-width: 0;
+}
+.ph-wf .ph-wf-details summary {
+  padding: 11px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ph-wf .ph-wf-details[open] summary {
+  border-bottom: 1px solid var(--wf-line);
+}
+.ph-wf .ph-wf-details-body {
+  padding: 10px;
+  min-width: 0;
+}
+.ph-wf .ph-wf-statuses {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ph-wf .ph-wf-statuses button {
+  border: 1px solid var(--wf-line);
+  background: var(--wf-surface);
+  color: var(--wf-muted);
+  border-radius: 7px;
+  padding: 6px 11px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: none;
+}
+.ph-wf .ph-wf-statuses button[aria-pressed="true"] {
+  color: var(--wf-accent-text);
+  background: var(--wf-tint);
+  border-color: var(--wf-accent);
+}
+.ph-wf .ph-wf-field-head {
+  font-size: 13px;
+}
+.ph-wf :is(.ph-wf-field-head span, .ph-wf-muted, .ph-wf-hint) {
+  font-size: 12px;
+  color: var(--wf-muted);
+}
+.ph-wf .ph-wf-empty {
+  color: var(--wf-muted);
+  text-align: center;
+  padding: 18px 10px;
+  background: var(--wf-soft);
+  border-radius: 8px;
+  font-size: 13px;
+}
+.ph-wf .ph-wf-notice {
+  color: var(--wf-success);
+  background: var(--wf-success-bg);
+  border-radius: 7px;
+  padding: 9px 12px;
+  font-size: 13px;
+}
+.ph-wf .ph-wf-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--wf-line);
+  background: var(--wf-surface);
+  padding: 12px 0 0;
+}
+.ph-wf .ph-wf-unsaved {
+  color: var(--wf-warning);
+  font-size: 12px;
+  font-weight: 600;
+}
+.ph-wf .ph-wf-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 0;
+  width: min(460px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--wf-surface);
+  color: var(--wf-text);
+  border: 1px solid var(--wf-line);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px #0003;
+}
+.ph-wf .ph-wf-dialog::backdrop {
+  background: #0f172a88;
+}
+.ph-wf .ph-wf-dialog-head,
+.ph-wf .ph-wf-dialog-body,
+.ph-wf .ph-wf-dialog-footer {
+  padding: 16px;
+}
+.ph-wf .ph-wf-dialog-head {
+  border-bottom: 1px solid var(--wf-line);
+}
+.ph-wf .ph-wf-dialog-head h3 {
+  font-size: 17px;
+}
+.ph-wf .ph-wf-dialog-body,
+.ph-wf .ph-wf-role-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ph-wf .ph-wf-dialog-footer {
+  border-top: 1px solid var(--wf-line);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ph-wf .ph-wf-close {
+  min-width: 32px;
+  padding: 0 8px;
+  font-size: 20px;
+}
+@media (max-width: 640px) {
+  .ph-wf {
+    padding: 12px;
+  }
+  .ph-wf-toolbar .ph-wf-control {
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .ph-wf .ph-wf-table :is(th, td) {
+    padding: 8px;
+  }
+}
+
+/* Three explicit choices; default is represented by absence of a stored rule. */
+.ph-wf .ph-wf-fields th:not(:first-child) {
+  width: 100px;
+}

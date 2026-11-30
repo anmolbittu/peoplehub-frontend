@@ -19,6 +19,9 @@ type BulkPayload = {
   transactionReference?: string;
   paidOn?: string;
   paymentMode?: string;
+  externallyConfirmed?: boolean;
+  paidAmounts?: Record<number, number>;
+  remarks?: string;
 };
 
 export const payrollService = {
@@ -114,10 +117,13 @@ export const payrollService = {
     transactionReference: string,
     paidOn?: string,
     paymentMode = "BANK_TRANSFER",
+    externallyConfirmed = false,
+    paidAmount?: number,
+    remarks?: string,
   ) {
     const { data } = await api.post<PayrollRecord>(
       `/payroll/records/${recordId}/mark-paid`,
-      { transactionReference, paidOn, paymentMode },
+      { transactionReference, paidOn, paymentMode, externallyConfirmed, paidAmount, remarks },
     );
     return data;
   },
@@ -150,12 +156,15 @@ export const payrollService = {
     recordIds?: number[],
     paidOn?: string,
     paymentMode = "BANK_TRANSFER",
+    externallyConfirmed = false,
+    paidAmounts?: Record<number, number>,
+    remarks?: string,
   ) {
     return this.bulk(`/payroll/runs/${runId}/mark-paid`, {
       recordIds,
       transactionReference,
       paidOn,
-      paymentMode,
+      paymentMode, externallyConfirmed, paidAmounts, remarks,
     });
   },
   async bulkEmail(runId: number, recordIds?: number[]) {

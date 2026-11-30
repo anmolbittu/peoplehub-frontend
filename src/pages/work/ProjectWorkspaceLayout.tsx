@@ -1,3 +1,4 @@
+import "../../styles/work-management.css";
 import {
   createContext,
   useCallback,
@@ -5,7 +6,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { Link, NavLink, Outlet, useParams } from "react-router-dom";
+import { Link, NavLink, Outlet, useParams, useMatch } from "react-router-dom";
 import {
   ArrowLeft,
   CalendarDays,
@@ -17,6 +18,9 @@ import {
   UsersRound,
   Activity,
   LayoutDashboard,
+  ChartGantt,
+  BookOpen,
+  Flag,
 } from "lucide-react";
 import { projectService } from "../../services/projectService";
 import { apiErrorMessage } from "../../services/api";
@@ -47,6 +51,9 @@ const tabs = [
   { path: "files", label: "Notes and Files", icon: FileText },
   { path: "members", label: "Members", icon: UsersRound },
   { path: "settings", label: "Settings", icon: Settings2 },
+  { path: "gantt", label: "Gantt", icon: ChartGantt },
+  { path: "versions", label: "Versions", icon: Flag },
+  { path: "wiki", label: "Wiki", icon: BookOpen },
 ];
 const moduleCodes: Record<string, string> = {
   activity: "ACTIVITY",
@@ -54,11 +61,15 @@ const moduleCodes: Record<string, string> = {
   time: "TIME",
   calendar: "CALENDAR",
   files: "FILES",
+  gantt: "GANTT",
+  versions: "VERSIONS",
+  wiki: "WIKI",
 };
 
 export default function ProjectWorkspaceLayout() {
   const { id } = useParams<{ id: string }>();
   const projectId = Number(id);
+  const onIssues = useMatch("/projects/:id/issues/*");
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -161,8 +172,8 @@ export default function ProjectWorkspaceLayout() {
     <Context.Provider
       value={{ project, projectId, reloadProject, reloadModules }}
     >
-      <div className="page-shell space-y-5">
-        <header className="space-y-3">
+      <div className="page-shell ph-work ph-work-workspace space-y-4">
+        <header className="ph-work-workspace-header space-y-3">
           <Link
             to="/projects"
             className="inline-flex items-center gap-2 text-sm font-semibold text-violet-700"
@@ -170,8 +181,8 @@ export default function ProjectWorkspaceLayout() {
             <ArrowLeft size={15} /> All projects
           </Link>
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-violet-600">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold tracking-wide text-violet-600 dark:text-violet-300">
                 {project.projectCode} · Project workspace
               </p>
               <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
@@ -192,7 +203,7 @@ export default function ProjectWorkspaceLayout() {
                 <UsersRound size={16} />{" "}
                 {canManage ? "Manage members" : "View members"}
               </Link>
-              {moduleEnabled?.ISSUES === true && (
+              {moduleEnabled?.ISSUES === true && !onIssues && (
                 <Link className="btn btn-primary" to="issues/new">
                   <Plus size={16} /> New issue
                 </Link>
@@ -221,10 +232,7 @@ export default function ProjectWorkspaceLayout() {
             </button>
           </div>
         )}
-        <nav
-          aria-label="Project workspace sections"
-          className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900"
-        >
+        <nav aria-label="Project workspace sections" className="ph-work-nav">
           {tabs
             .filter(
               (tab) =>
@@ -237,7 +245,7 @@ export default function ProjectWorkspaceLayout() {
                 end={tab.end}
                 to={tab.path || "."}
                 className={({ isActive }) =>
-                  `inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition ${isActive ? "bg-violet-100 text-violet-800 dark:bg-violet-900 dark:text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`
+                  `ph-work-nav-link ${isActive ? "is-active" : ""}`
                 }
               >
                 <tab.icon size={15} />

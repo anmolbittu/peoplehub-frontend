@@ -1,3 +1,4 @@
+import { useWorkspaceAccess } from "../hooks/useWorkspaceAccess";
 import { Link } from "react-router-dom";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Building2, Edit3, Plus, Search, Trash2, X } from "lucide-react";
@@ -32,6 +33,10 @@ const emptyForm: DepartmentFormState = {
 };
 
 export default function DepartmentsPage() {
+  const { navigation } = useWorkspaceAccess();
+  const canCreate = navigation?.permissions["DEPARTMENTS.CREATE"] === true;
+  const canEdit = navigation?.permissions["DEPARTMENTS.EDIT"] === true;
+  const canDelete = navigation?.permissions["DEPARTMENTS.DELETE"] === true;
   const [departments, setDepartments] = useState<Department[]>([]);
   const [headOptions, setHeadOptions] = useState<HeadOption[]>([]);
   const [headSearch, setHeadSearch] = useState("");
@@ -205,7 +210,7 @@ export default function DepartmentsPage() {
       <PageHeader
         title="Departments"
         description="Create, edit and safely delete departments while preserving employee history."
-        actions={
+        actions={canCreate ? (
           <button
             type="button"
             className="btn-primary"
@@ -217,7 +222,7 @@ export default function DepartmentsPage() {
           >
             <Plus size={16} /> Add Department
           </button>
-        }
+        ) : undefined}
       />
 
       <ErrorAlert message={error} />
@@ -578,6 +583,7 @@ export default function DepartmentsPage() {
                           <button
                             type="button"
                             className="icon-button"
+                            disabled={!canEdit}
                             title="Edit department"
                             onClick={() => edit(department)}
                           >
@@ -587,6 +593,7 @@ export default function DepartmentsPage() {
                             <button
                               type="button"
                               className="icon-button text-rose-600"
+                              disabled={!canDelete}
                               title="Delete department"
                               onClick={() => setDepartmentToDelete(department)}
                             >

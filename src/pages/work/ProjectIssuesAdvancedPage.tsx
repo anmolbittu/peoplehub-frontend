@@ -24,6 +24,8 @@ import {
 } from "../../services/projectAdvancedApi";
 import { apiErrorMessage } from "../../services/api";
 import IssueCard from "./IssueCard";
+import IssueQuickMenu from "./IssueQuickMenu";
+import "../../styles/work-management.css";
 
 const field =
   "w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-white";
@@ -38,6 +40,7 @@ const defaultFilters: IssueFilters = {
 export default function ProjectIssuesAdvancedPage() {
   const { project, projectId } = useProjectWorkspace();
   const [urlParams] = useSearchParams();
+  const [view, setView] = useState<"list" | "board">("list");
   const trackerFromSummary = urlParams.get("tracker");
   const [draft, setDraft] = useState<IssueFilters>({ ...defaultFilters });
   const [applied, setApplied] = useState<IssueFilters>({ ...defaultFilters });
@@ -141,7 +144,7 @@ export default function ProjectIssuesAdvancedPage() {
     }
   }
   return (
-    <div className="space-y-5">
+    <div className="ph-work ph-work-issues space-y-3">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
@@ -172,10 +175,6 @@ export default function ProjectIssuesAdvancedPage() {
           {notice}
         </div>
       )}
-      <div className="w-full rounded-2xl border border-slate-200 bg-white p-3 sm:max-w-xs sm:p-4 dark:border-slate-700 dark:bg-slate-900">
-        <p className="text-xs font-medium text-slate-500">Matching issues</p>
-        <p className="mt-2 text-2xl font-extrabold">{loading ? "—" : total}</p>
-      </div>
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
         <form className="flex flex-wrap items-center gap-2" onSubmit={apply}>
           <label className="relative min-w-[190px] flex-1">
@@ -195,6 +194,22 @@ export default function ProjectIssuesAdvancedPage() {
               }
             />
           </label>
+          <div className="ph-work-switch" aria-label="Issue view">
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+            >
+              List
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "board"}
+              onClick={() => setView("board")}
+            >
+              Board
+            </button>
+          </div>
           <button type="submit" className="btn btn-primary">
             Search
           </button>
@@ -405,32 +420,144 @@ export default function ProjectIssuesAdvancedPage() {
               Try Reset or choose a different status, tracker or assignee.
             </p>
           </div>
+        ) : view === "list" ? (
+          <div
+            className="ph-work-issue-table"
+            role="table"
+            aria-label="Project issues"
+          >
+            <div className="ph-work-issue-row ph-work-issue-head" role="row">
+              {[
+                "Issue",
+                "Tracker",
+                "Status",
+                "Assignee",
+                "Priority",
+                "Due / progress",
+                "Actions",
+              ].map((h) => (
+                <span key={h} role="columnheader">
+                  {h}
+                </span>
+              ))}
+            </div>
+            {rows.map((row) => (
+              <div className="ph-work-issue-row" role="row" key={row.id}>
+                <div role="cell" data-label="Issue">
+                  <Link className="ph-work-link font-semibold" to={`${row.id}`}>
+                    {row.subject}
+                  </Link>
+                  <p className="text-xs text-slate-500">#{row.id}</p>
+                </div>
+                <div role="cell" data-label="Tracker">
+                  {row.tracker_name}
+                </div>
+                <div role="cell" data-label="Status">
+                  <span
+                    className="ph-work-status"
+                    data-status={
+                      row.closed
+                        ? "completed"
+                        : row.status_name.toLowerCase().replaceAll("_", " ")
+                    }
+                  >
+                    {row.status_name}
+                  </span>
+                </div>
+                <div role="cell" data-label="Assignee">
+                  {row.assignee_name || "Unassigned"}
+                </div>
+                <div
+                  role="cell"
+                  data-label="Priority"
+                  className={
+                    /HIGH|URGENT|IMMEDIATE/i.test(row.priority)
+                      ? "text-red-600 dark:text-red-400"
+                      : ""
+                  }
+                >
+                  {row.priority.replaceAll("_", " ")}
+                </div>
+                <div role="cell" data-label="Due / progress">
+                  <span>{row.due_date?.slice(0, 10) || "—"}</span>
+                  <div className="ph-work-progress">
+                    <span>
+                      {Math.max(
+                        0,
+                        Math.min(100, Number(row.done_percent) || 0),
+                      )}
+                      %
+                    </span>
+                    <div>
+                      <i
+                        style={{
+                          width: `${Math.max(0, Math.min(100, Number(row.done_percent) || 0))}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div role="cell" data-label="Actions">
+                  <IssueQuickMenu
+                    issueId={row.id}
+                    projectId={projectId}
+                    canEdit={row.can_edit !== false}
+                    onChanged={() => setRefresh((x) => x + 1)}
+                    onDeleted={() => setRefresh((x) => x + 1)}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : (
-          rows.map((row) => (
-            <IssueCard
-              key={row.id}
-              id={row.id}
-              subject={row.subject}
-              to={`${row.id}`}
-              tracker={row.tracker_name}
-              status={row.status_name}
-              priority={row.priority}
-              assignee={row.assignee_name}
-              dueDate={row.due_date}
-              donePercent={row.done_percent}
-              inlineMenu={{
-                projectId,
-                canEdit: row.can_edit !== false,
-                onChanged: () => setRefresh((x) => x + 1),
-                onDeleted: () => setRefresh((x) => x + 1),
-              }}
-            />
-          ))
+          <div className="ph-work-board" aria-label="Issues grouped by status">
+            {[
+              ...new Map([
+                ...statuses.map((s) => [s.id, s.label] as const),
+                ...rows.map((r) => [r.status_id, r.status_name] as const),
+              ]).entries(),
+            ].map(([id, label]) => {
+              const group = rows.filter((r) => r.status_id === id);
+              return (
+                <section key={id} className="ph-work-board-column">
+                  <header>
+                    <strong>{label}</strong>
+                    <span>{group.length}</span>
+                  </header>
+                  {group.length ? (
+                    group.map((row) => (
+                      <IssueCard
+                        key={row.id}
+                        id={row.id}
+                        subject={row.subject}
+                        to={`${row.id}`}
+                        tracker={row.tracker_name}
+                        status={row.status_name}
+                        priority={row.priority}
+                        assignee={row.assignee_name}
+                        dueDate={row.due_date}
+                        donePercent={row.done_percent}
+                        inlineMenu={{
+                          projectId,
+                          canEdit: row.can_edit !== false,
+                          onChanged: () => setRefresh((x) => x + 1),
+                          onDeleted: () => setRefresh((x) => x + 1),
+                        }}
+                      />
+                    ))
+                  ) : (
+                    <p className="ph-work-empty">No issues on this page</p>
+                  )}
+                </section>
+              );
+            })}
+          </div>
         )}
       </div>
       <footer className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
         <span>
           {total} matching issues · Page {(applied.page || 0) + 1} of {pages}
+          {view === "board" && " · Board shows this page only"}
         </span>
         <div className="flex gap-2">
           <button

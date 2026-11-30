@@ -663,10 +663,10 @@ export function DeductionStatutoryMasters() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <ErrorAlert message={error} />
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-3 lg:grid-cols-3">
         {MAIN_TYPES.map((type) => {
           const rule = currentByType.get(type);
           const config = CONFIG[type];
@@ -701,7 +701,7 @@ export function DeductionStatutoryMasters() {
               </div>
 
               {rule ? (
-                <div className="mt-4 space-y-2 text-sm">
+                <div className="mt-3 space-y-1 text-sm">
                   {config.employeeRate && (
                     <Row label="Employee" value={percent(rule.employeeRate)} />
                   )}
@@ -735,13 +735,13 @@ export function DeductionStatutoryMasters() {
                 <p className="mt-4 text-sm text-slate-500">No rule created.</p>
               )}
 
-              <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
+              <div className="mt-3 rounded-lg bg-slate-50 p-2 text-sm dark:bg-slate-800">
                 <div>{config.paidBy}</div>
                 <div className="text-slate-500">→ {config.destination}</div>
               </div>
 
               {canManage && (
-                <div className="mt-4 flex flex-wrap justify-end gap-2">
+                <div className="mt-3 flex flex-wrap justify-end gap-2">
                   {rule && (
                     <>
                       <button
@@ -887,7 +887,7 @@ export function DeductionStatutoryMasters() {
                   </div>
 
                   {canManage && (
-                    <div className="mt-4 flex flex-wrap justify-end gap-2">
+                    <div className="mt-3 flex flex-wrap justify-end gap-2">
                       <button
                         type="button"
                         className="btn-secondary"

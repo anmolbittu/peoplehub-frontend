@@ -1,3 +1,4 @@
+import "../styles/work-management.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -35,15 +36,16 @@ export default function ProjectsPage() {
   const [filter, setFilter] = useState<Filter>("ALL");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [hierarchy, setHierarchy] = useState(true);
-  const [showFilters, setShowFilters] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
+  const [view, setView] = useState<"list" | "cards">("list");
   const [showOptions, setShowOptions] = useState(false);
   const [onlyMine, setOnlyMine] = useState(false);
   const [columns, setColumns] = useState({
-    client: true,
-    team: true,
+    client: false,
+    team: false,
     lead: true,
     priority: true,
-    dates: true,
+    dates: false,
     members: true,
   });
   const load = useCallback(async () => {
@@ -92,8 +94,34 @@ export default function ProjectsPage() {
       }),
     [projects, search, filter, onlyMine, typeFilter],
   );
+  const ordered = [...filtered].sort((a, b) =>
+    hierarchy
+      ? (a.parentProjectId ?? a.id) - (b.parentProjectId ?? b.id) ||
+        Number(!!a.parentProjectId) - Number(!!b.parentProjectId)
+      : 0,
+  );
+  const counts = [
+    { label: "All projects", value: projects.length, key: "ALL" },
+    {
+      label: "Active",
+      value: projects.filter((p) =>
+        ["active", "in progress"].includes(clean(p.status)),
+      ).length,
+      key: "ACTIVE",
+    },
+    {
+      label: "Completed",
+      value: projects.filter((p) => clean(p.status) === "completed").length,
+      key: "COMPLETED",
+    },
+    {
+      label: "On hold",
+      value: projects.filter((p) => clean(p.status) === "on hold").length,
+      key: "ON_HOLD",
+    },
+  ] as const;
   return (
-    <div className="page-shell space-y-5">
+    <div className="page-shell ph-work space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-sm text-slate-500">
@@ -125,7 +153,52 @@ export default function ProjectsPage() {
           {error}
         </div>
       )}
-      <div className="card p-4 sm:p-5">
+      <div className="ph-work-metrics">
+        {counts.map((c) => (
+          <button
+            type="button"
+            key={c.key}
+            aria-pressed={filter === c.key}
+            onClick={() => setFilter(c.key)}
+          >
+            <span>{c.label}</span>
+            <strong>{loading ? "—" : c.value}</strong>
+          </button>
+        ))}
+      </div>
+      <div className="card ph-work-toolbar p-3">
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <label className="relative min-w-36 flex-1">
+            <Search
+              size={16}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              className="input input-with-icon"
+              type="search"
+              aria-label="Search projects"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search project, code or lead…"
+            />
+          </label>
+          <div className="ph-work-switch" aria-label="Project view">
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+            >
+              List
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "cards"}
+              onClick={() => setView("cards")}
+            >
+              Cards
+            </button>
+          </div>
+        </div>
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
@@ -145,24 +218,6 @@ export default function ProjectsPage() {
         </div>
         {showFilters && (
           <div className="mt-4 grid gap-4 md:grid-cols-4">
-            <label className="block">
-              <span className="label">Search projects</span>
-              <div className="relative">
-                <Search
-                  size={16}
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-                  aria-hidden="true"
-                />
-                <input
-                  className="input input-with-icon"
-                  type="search"
-                  aria-label="Search projects"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Name, code, client, lead..."
-                />
-              </div>
-            </label>
             <label className="block">
               <span className="label">Project status</span>
               <select
@@ -266,35 +321,94 @@ export default function ProjectsPage() {
           )}
         </div>
       </div>
-      <div className="card overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[800px] text-left text-sm">
-            <thead className="bg-slate-100 text-xs uppercase tracking-wide text-slate-600">
-              <tr>
-                <th className="px-4 py-3">Project</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Status</th>
-                {columns.client && <th className="px-4 py-3">Customer</th>}
-                {columns.team && (
-                  <th className="px-4 py-3">Department / Team</th>
+      {view === "cards" ? (
+        <div className="ph-work-project-cards">
+          {!loading && !ordered.length && (
+            <p className="ph-work-empty">No projects match your filters.</p>
+          )}
+          {loading && <p className="ph-work-empty">Loading projects…</p>}
+          {!loading &&
+            ordered.map((p) => (
+              <article className="ph-work-project-card" key={p.id}>
+                <div className="flex items-start gap-3">
+                  <span className="ph-work-project-icon">
+                    <FolderKanban size={19} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      className="ph-work-link font-semibold"
+                      to={`/projects/${p.id}`}
+                    >
+                      {p.projectName}
+                    </Link>
+                    <p className="text-xs text-slate-500">
+                      {p.projectCode} · {clean(p.projectType || "DEVELOPMENT")}
+                    </p>
+                  </div>
+                  <span
+                    className="ph-work-status"
+                    data-status={clean(p.status)}
+                  >
+                    {clean(p.status)}
+                  </span>
+                </div>
+                {hierarchy && p.parentProjectId && (
+                  <Link
+                    className="ph-work-link text-xs"
+                    to={`/projects/${p.parentProjectId}`}
+                  >
+                    Subproject of{" "}
+                    {projects.find((x) => x.id === p.parentProjectId)
+                      ?.projectName || `#${p.parentProjectId}`}
+                  </Link>
                 )}
-                {columns.lead && <th className="px-4 py-3">Project lead</th>}
-                {columns.priority && <th className="px-4 py-3">Priority</th>}
-                {columns.dates && <th className="px-4 py-3">Planned dates</th>}
-                {columns.members && <th className="px-4 py-3">Members</th>}
-                <th className="px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {[...filtered]
-                .sort((a, b) =>
-                  hierarchy
-                    ? (a.parentProjectId ?? a.id) -
-                        (b.parentProjectId ?? b.id) ||
-                      (a.parentProjectId ? 1 : 0) - (b.parentProjectId ? 1 : 0)
-                    : 0,
-                )
-                .map((p) => (
+                <div className="text-sm text-slate-500">
+                  {p.managerName || "No project lead"} ·{" "}
+                  {p.members?.length ?? 0} members
+                </div>
+                <ProjectProgress value={p.progress?.completionPercentage} />
+                <div className="flex flex-wrap gap-3 text-xs">
+                  <Link
+                    className="ph-work-link"
+                    to={`/projects/${p.id}/issues`}
+                  >
+                    Issues
+                  </Link>
+                  <Link
+                    className="ph-work-link"
+                    to={`/projects/${p.id}/members`}
+                  >
+                    Members
+                  </Link>
+                </div>
+              </article>
+            ))}
+        </div>
+      ) : (
+        <div className="card overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[800px] text-left text-sm">
+              <thead className="bg-slate-100 text-xs uppercase tracking-wide text-slate-600">
+                <tr>
+                  <th className="px-4 py-3">Project</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3">Status</th>
+                  {columns.client && <th className="px-4 py-3">Customer</th>}
+                  {columns.team && (
+                    <th className="px-4 py-3">Department / Team</th>
+                  )}
+                  {columns.lead && <th className="px-4 py-3">Project lead</th>}
+                  {columns.priority && <th className="px-4 py-3">Priority</th>}
+                  {columns.dates && (
+                    <th className="px-4 py-3">Planned dates</th>
+                  )}
+                  {columns.members && <th className="px-4 py-3">Members</th>}
+                  <th className="px-4 py-3">Task progress</th>
+                  <th className="px-4 py-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(!loading ? ordered : []).map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <Link
@@ -321,7 +435,10 @@ export default function ProjectsPage() {
                       {clean(p.projectType || "DEVELOPMENT")}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium capitalize">
+                      <span
+                        className="ph-work-status"
+                        data-status={clean(p.status)}
+                      >
                         {clean(p.status)}
                       </span>
                     </td>
@@ -353,12 +470,17 @@ export default function ProjectsPage() {
                       <td className="px-4 py-3">{p.members?.length ?? 0}</td>
                     )}
                     <td className="px-4 py-3">
+                      <ProjectProgress
+                        value={p.progress?.completionPercentage}
+                      />
+                    </td>
+                    <td className="px-4 py-3">
                       <div className="flex gap-3">
                         <Link
                           className="text-blue-700 hover:underline"
                           to={`/projects/${p.id}/issues`}
                         >
-                          Issues / Gantt
+                          Issues
                         </Link>
                         <Link
                           className="text-blue-700 hover:underline"
@@ -370,36 +492,56 @@ export default function ProjectsPage() {
                     </td>
                   </tr>
                 ))}
-              {!loading && filtered.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={11}
-                    className="px-4 py-16 text-center text-slate-500"
-                  >
-                    No projects match the current filters.{" "}
-                    <Link
-                      className="text-blue-700 hover:underline"
-                      to="/projects/new"
+                {!loading && filtered.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={
+                        5 + Object.values(columns).filter(Boolean).length
+                      }
+                      className="px-4 py-6 text-center text-slate-500"
                     >
-                      Create your first project
-                    </Link>
-                    .
-                  </td>
-                </tr>
-              )}
-              {loading && (
-                <tr>
-                  <td
-                    colSpan={11}
-                    className="px-4 py-16 text-center text-slate-500"
-                  >
-                    Loading projects...
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                      No projects match the current filters.{" "}
+                      <Link
+                        className="text-blue-700 hover:underline"
+                        to="/projects/new"
+                      >
+                        Create your first project
+                      </Link>
+                      .
+                    </td>
+                  </tr>
+                )}
+                {loading && (
+                  <tr>
+                    <td
+                      colSpan={
+                        5 + Object.values(columns).filter(Boolean).length
+                      }
+                      className="px-4 py-6 text-center text-slate-500"
+                    >
+                      Loading projects...
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function ProjectProgress({ value }: { value?: number }) {
+  const n = Number(value);
+  if (value == null || !Number.isFinite(n))
+    return <span className="text-xs text-slate-500">—</span>;
+  const progress = Math.max(0, Math.min(100, n));
+  return (
+    <div className="ph-work-progress" aria-label={`Task progress ${progress}%`}>
+      <span>{Math.round(progress)}%</span>
+      <div>
+        <i style={{ width: `${progress}%` }} />
       </div>
     </div>
   );
